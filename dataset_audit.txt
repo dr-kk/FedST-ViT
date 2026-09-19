@@ -1,0 +1,632 @@
+﻿
+========== exp0_swin_t_ucf101.py ==========
+
+  exp0_swin_t_ucf101.py:7:
+  exp0_swin_t_ucf101.py:8:import av
+  exp0_swin_t_ucf101.py:9:import numpy as np
+  exp0_swin_t_ucf101.py:10:import torch
+  exp0_swin_t_ucf101.py:11:import torch.nn as nn
+> exp0_swin_t_ucf101.py:12:from torch.utils.data import Dataset, DataLoader, Subset
+  exp0_swin_t_ucf101.py:13:from torchvision.models.video import swin3d_t, Swin3D_T_Weights
+  exp0_swin_t_ucf101.py:14:
+  exp0_swin_t_ucf101.py:15:
+  exp0_swin_t_ucf101.py:16:def seed_everything(seed: int = 42):
+  exp0_swin_t_ucf101.py:17:    random.seed(seed)
+  exp0_swin_t_ucf101.py:18:    np.random.seed(seed)
+  exp0_swin_t_ucf101.py:19:    torch.manual_seed(seed)
+  exp0_swin_t_ucf101.py:20:    if torch.cuda.is_available():
+  exp0_swin_t_ucf101.py:72:                self.class_to_idx[class_name] = int(idx) - 1
+  exp0_swin_t_ucf101.py:73:
+  exp0_swin_t_ucf101.py:74:        self.samples = []
+  exp0_swin_t_ucf101.py:75:
+  exp0_swin_t_ucf101.py:76:        if train:
+> exp0_swin_t_ucf101.py:77:            list_file = self.split_dir / f"trainlist0{split}.txt"
+  exp0_swin_t_ucf101.py:78:            if not list_file.exists():
+  exp0_swin_t_ucf101.py:79:                raise FileNotFoundError(f"Missing: {list_file}")
+  exp0_swin_t_ucf101.py:80:
+  exp0_swin_t_ucf101.py:81:            with open(list_file, "r", encoding="utf-8") as f:
+  exp0_swin_t_ucf101.py:82:                for line in f:
+  exp0_swin_t_ucf101.py:83:                    line = line.strip()
+  exp0_swin_t_ucf101.py:84:                    if not line:
+  exp0_swin_t_ucf101.py:85:                        continue
+  exp0_swin_t_ucf101.py:86:                    rel_path, label = line.split()
+  exp0_swin_t_ucf101.py:87:                    self.samples.append((self.root / Path(rel_path), int(label) - 1))
+  exp0_swin_t_ucf101.py:88:        else:
+> exp0_swin_t_ucf101.py:89:            list_file = self.split_dir / f"testlist0{split}.txt"
+  exp0_swin_t_ucf101.py:90:            if not list_file.exists():
+  exp0_swin_t_ucf101.py:91:                raise FileNotFoundError(f"Missing: {list_file}")
+  exp0_swin_t_ucf101.py:92:
+  exp0_swin_t_ucf101.py:93:            with open(list_file, "r", encoding="utf-8") as f:
+  exp0_swin_t_ucf101.py:94:                for line in f:
+  exp0_swin_t_ucf101.py:95:                    rel_path = line.strip()
+  exp0_swin_t_ucf101.py:96:                    if not rel_path:
+  exp0_swin_t_ucf101.py:97:                        continue
+  exp0_swin_t_ucf101.py:230:
+  exp0_swin_t_ucf101.py:231:    print("Loading pretrained Video Swin-T weights...")
+  exp0_swin_t_ucf101.py:232:    weights = Swin3D_T_Weights.DEFAULT
+  exp0_swin_t_ucf101.py:233:    transform = weights.transforms()
+  exp0_swin_t_ucf101.py:234:
+> exp0_swin_t_ucf101.py:235:    train_dataset = UCF101Dataset(
+  exp0_swin_t_ucf101.py:236:        root=args.root,
+  exp0_swin_t_ucf101.py:237:        split_dir=args.splits,
+  exp0_swin_t_ucf101.py:238:        train=True,
+  exp0_swin_t_ucf101.py:239:        split=args.split,
+  exp0_swin_t_ucf101.py:240:        num_frames=args.num_frames,
+  exp0_swin_t_ucf101.py:241:        transform=transform,
+  exp0_swin_t_ucf101.py:242:    )
+  exp0_swin_t_ucf101.py:243:
+> exp0_swin_t_ucf101.py:244:    val_dataset = UCF101Dataset(
+  exp0_swin_t_ucf101.py:245:        root=args.root,
+  exp0_swin_t_ucf101.py:246:        split_dir=args.splits,
+  exp0_swin_t_ucf101.py:247:        train=False,
+  exp0_swin_t_ucf101.py:248:        split=args.split,
+  exp0_swin_t_ucf101.py:249:        num_frames=args.num_frames,
+  exp0_swin_t_ucf101.py:250:        transform=transform,
+  exp0_swin_t_ucf101.py:251:    )
+  exp0_swin_t_ucf101.py:252:
+> exp0_swin_t_ucf101.py:253:    print(f"Train clips : {len(train_dataset)}")
+> exp0_swin_t_ucf101.py:254:    print(f"Val clips   : {len(val_dataset)}")
+  exp0_swin_t_ucf101.py:255:
+  exp0_swin_t_ucf101.py:256:    if args.smoke:
+> exp0_swin_t_ucf101.py:257:        train_dataset = Subset(train_dataset, range(min(16, len(train_dataset))))
+> exp0_swin_t_ucf101.py:258:        val_dataset = Subset(val_dataset, range(min(8, len(val_dataset))))
+  exp0_swin_t_ucf101.py:259:        args.epochs = 1
+  exp0_swin_t_ucf101.py:260:
+  exp0_swin_t_ucf101.py:261:        print("")
+  exp0_swin_t_ucf101.py:262:        print("*** SMOKE TEST MODE ***")
+> exp0_swin_t_ucf101.py:263:        print(f"Train samples : {len(train_dataset)}")
+> exp0_swin_t_ucf101.py:264:        print(f"Val samples   : {len(val_dataset)}")
+  exp0_swin_t_ucf101.py:265:        print("Epochs        : 1")
+  exp0_swin_t_ucf101.py:266:        print("")
+  exp0_swin_t_ucf101.py:267:
+  exp0_swin_t_ucf101.py:268:    train_loader = DataLoader(
+> exp0_swin_t_ucf101.py:269:        train_dataset,
+  exp0_swin_t_ucf101.py:270:        batch_size=args.batch_size,
+  exp0_swin_t_ucf101.py:271:        shuffle=True,
+  exp0_swin_t_ucf101.py:272:        num_workers=args.workers,
+  exp0_swin_t_ucf101.py:273:        pin_memory=(device.type == "cuda"),
+  exp0_swin_t_ucf101.py:274:        drop_last=False,
+  exp0_swin_t_ucf101.py:275:    )
+  exp0_swin_t_ucf101.py:276:
+  exp0_swin_t_ucf101.py:277:    val_loader = DataLoader(
+> exp0_swin_t_ucf101.py:278:        val_dataset,
+  exp0_swin_t_ucf101.py:279:        batch_size=args.batch_size,
+  exp0_swin_t_ucf101.py:280:        shuffle=False,
+  exp0_swin_t_ucf101.py:281:        num_workers=args.workers,
+  exp0_swin_t_ucf101.py:282:        pin_memory=(device.type == "cuda"),
+  exp0_swin_t_ucf101.py:283:        drop_last=False,
+  exp0_swin_t_ucf101.py:284:    )
+  exp0_swin_t_ucf101.py:285:
+  exp0_swin_t_ucf101.py:286:    model = swin3d_t(weights=weights)
+
+========== exp1_fedavg_ucf101.py ==========
+  exp1_fedavg_ucf101.py:7:
+  exp1_fedavg_ucf101.py:8:import av
+  exp1_fedavg_ucf101.py:9:import numpy as np
+  exp1_fedavg_ucf101.py:10:import torch
+  exp1_fedavg_ucf101.py:11:import torch.nn as nn
+> exp1_fedavg_ucf101.py:12:from torch.utils.data import Dataset, DataLoader, Subset
+  exp1_fedavg_ucf101.py:13:from torchvision.models.video import swin3d_t, Swin3D_T_Weights
+  exp1_fedavg_ucf101.py:14:
+  exp1_fedavg_ucf101.py:15:
+  exp1_fedavg_ucf101.py:16:def seed_everything(seed=42):
+  exp1_fedavg_ucf101.py:17:    random.seed(seed)
+  exp1_fedavg_ucf101.py:18:    np.random.seed(seed)
+  exp1_fedavg_ucf101.py:19:    torch.manual_seed(seed)
+  exp1_fedavg_ucf101.py:20:    if torch.cuda.is_available():
+  exp1_fedavg_ucf101.py:60:                    idx, name = line.split()
+  exp1_fedavg_ucf101.py:61:                    self.class_to_idx[name] = int(idx) - 1
+  exp1_fedavg_ucf101.py:62:
+  exp1_fedavg_ucf101.py:63:        self.samples = []
+  exp1_fedavg_ucf101.py:64:        if train:
+> exp1_fedavg_ucf101.py:65:            list_file = self.split_dir / f"trainlist0{split}.txt"
+  exp1_fedavg_ucf101.py:66:            if not list_file.exists():
+  exp1_fedavg_ucf101.py:67:                raise FileNotFoundError(f"Missing: {list_file}")
+  exp1_fedavg_ucf101.py:68:            with open(list_file, "r", encoding="utf-8") as f:
+  exp1_fedavg_ucf101.py:69:                for line in f:
+  exp1_fedavg_ucf101.py:70:                    line = line.strip()
+  exp1_fedavg_ucf101.py:71:                    if line:
+  exp1_fedavg_ucf101.py:72:                        rel, label = line.split()
+  exp1_fedavg_ucf101.py:73:                        self.samples.append((self.root / Path(rel), int(label) - 1))
+  exp1_fedavg_ucf101.py:74:        else:
+> exp1_fedavg_ucf101.py:75:            list_file = self.split_dir / f"testlist0{split}.txt"
+  exp1_fedavg_ucf101.py:76:            if not list_file.exists():
+  exp1_fedavg_ucf101.py:77:                raise FileNotFoundError(f"Missing: {list_file}")
+  exp1_fedavg_ucf101.py:78:            with open(list_file, "r", encoding="utf-8") as f:
+  exp1_fedavg_ucf101.py:79:                for line in f:
+  exp1_fedavg_ucf101.py:80:                    rel = line.strip()
+  exp1_fedavg_ucf101.py:81:                    if rel:
+  exp1_fedavg_ucf101.py:82:                        relp = Path(rel)
+  exp1_fedavg_ucf101.py:83:                        cls = relp.parts[0]
+  exp1_fedavg_ucf101.py:229:    print("=" * 84)
+  exp1_fedavg_ucf101.py:230:
+  exp1_fedavg_ucf101.py:231:    weights = Swin3D_T_Weights.DEFAULT
+  exp1_fedavg_ucf101.py:232:    transform = weights.transforms()
+  exp1_fedavg_ucf101.py:233:
+> exp1_fedavg_ucf101.py:234:    train_ds = UCF101Dataset(args.root, args.splits, True, args.split, args.num_frames, transform)
+> exp1_fedavg_ucf101.py:235:    val_ds = UCF101Dataset(args.root, args.splits, False, args.split, args.num_frames, transform)
+  exp1_fedavg_ucf101.py:236:
+  exp1_fedavg_ucf101.py:237:    if args.smoke:
+> exp1_fedavg_ucf101.py:238:        train_ds = Subset(train_ds, range(min(50, len(train_ds))))
+> exp1_fedavg_ucf101.py:239:        val_ds = Subset(val_ds, range(min(20, len(val_ds))))
+  exp1_fedavg_ucf101.py:240:        args.rounds = 1
+  exp1_fedavg_ucf101.py:241:        args.local_epochs = 1
+  exp1_fedavg_ucf101.py:242:        print("*** SMOKE MODE: 50 train / 20 val / 1 round ***")
+  exp1_fedavg_ucf101.py:243:
+> exp1_fedavg_ucf101.py:244:    parts = iid_partition(len(train_ds), args.clients, args.seed)
+  exp1_fedavg_ucf101.py:245:
+  exp1_fedavg_ucf101.py:246:    print("\nClient sample counts:")
+  exp1_fedavg_ucf101.py:247:    for k in range(args.clients):
+  exp1_fedavg_ucf101.py:248:        print(f"  Client {k+1}: {len(parts[k])}")
+  exp1_fedavg_ucf101.py:249:
+  exp1_fedavg_ucf101.py:250:    val_loader = DataLoader(
+> exp1_fedavg_ucf101.py:251:        val_ds,
+  exp1_fedavg_ucf101.py:252:        batch_size=args.batch_size,
+  exp1_fedavg_ucf101.py:253:        shuffle=False,
+  exp1_fedavg_ucf101.py:254:        num_workers=args.workers,
+  exp1_fedavg_ucf101.py:255:        pin_memory=(device.type == "cuda"),
+  exp1_fedavg_ucf101.py:256:    )
+  exp1_fedavg_ucf101.py:257:
+  exp1_fedavg_ucf101.py:258:    model = swin3d_t(weights=weights)
+  exp1_fedavg_ucf101.py:259:    model.head = nn.Linear(model.head.in_features, 101)
+  exp1_fedavg_ucf101.py:292:
+  exp1_fedavg_ucf101.py:293:        round_start = time.time()
+  exp1_fedavg_ucf101.py:294:        states, sizes, losses = [], [], []
+  exp1_fedavg_ucf101.py:295:
+  exp1_fedavg_ucf101.py:296:        for cid in range(args.clients):
+> exp1_fedavg_ucf101.py:297:            client_ds = Subset(train_ds, parts[cid])
+  exp1_fedavg_ucf101.py:298:            client_loader = DataLoader(
+  exp1_fedavg_ucf101.py:299:                client_ds,
+  exp1_fedavg_ucf101.py:300:                batch_size=args.batch_size,
+  exp1_fedavg_ucf101.py:301:                shuffle=True,
+  exp1_fedavg_ucf101.py:302:                num_workers=args.workers,
+  exp1_fedavg_ucf101.py:303:                pin_memory=(device.type == "cuda"),
+  exp1_fedavg_ucf101.py:304:                drop_last=False,
+  exp1_fedavg_ucf101.py:305:            )
+
+========== exp2b_fedstvit_stageprotected_ucf101.py ==========
+  exp2b_fedstvit_stageprotected_ucf101.py:9:
+  exp2b_fedstvit_stageprotected_ucf101.py:10:import av
+  exp2b_fedstvit_stageprotected_ucf101.py:11:import numpy as np
+  exp2b_fedstvit_stageprotected_ucf101.py:12:import torch
+  exp2b_fedstvit_stageprotected_ucf101.py:13:import torch.nn as nn
+> exp2b_fedstvit_stageprotected_ucf101.py:14:from torch.utils.data import Dataset, DataLoader, Subset
+  exp2b_fedstvit_stageprotected_ucf101.py:15:from torchvision.models.video import swin3d_t, Swin3D_T_Weights
+  exp2b_fedstvit_stageprotected_ucf101.py:16:
+  exp2b_fedstvit_stageprotected_ucf101.py:17:
+  exp2b_fedstvit_stageprotected_ucf101.py:18:def seed_everything(seed=42):
+  exp2b_fedstvit_stageprotected_ucf101.py:19:    random.seed(seed)
+  exp2b_fedstvit_stageprotected_ucf101.py:20:    np.random.seed(seed)
+  exp2b_fedstvit_stageprotected_ucf101.py:21:    torch.manual_seed(seed)
+  exp2b_fedstvit_stageprotected_ucf101.py:22:    if torch.cuda.is_available():
+  exp2b_fedstvit_stageprotected_ucf101.py:56:                    idx, name = line.strip().split()
+  exp2b_fedstvit_stageprotected_ucf101.py:57:                    self.class_to_idx[name] = int(idx) - 1
+  exp2b_fedstvit_stageprotected_ucf101.py:58:
+  exp2b_fedstvit_stageprotected_ucf101.py:59:        self.samples = []
+  exp2b_fedstvit_stageprotected_ucf101.py:60:        if train:
+> exp2b_fedstvit_stageprotected_ucf101.py:61:            list_file = self.split_dir / f"trainlist0{split}.txt"
+  exp2b_fedstvit_stageprotected_ucf101.py:62:            with open(list_file, "r", encoding="utf-8") as f:
+  exp2b_fedstvit_stageprotected_ucf101.py:63:                for line in f:
+  exp2b_fedstvit_stageprotected_ucf101.py:64:                    if line.strip():
+  exp2b_fedstvit_stageprotected_ucf101.py:65:                        rel, label = line.strip().split()
+  exp2b_fedstvit_stageprotected_ucf101.py:66:                        self.samples.append((self.root / Path(rel), int(label) - 1))
+  exp2b_fedstvit_stageprotected_ucf101.py:67:        else:
+> exp2b_fedstvit_stageprotected_ucf101.py:68:            list_file = self.split_dir / f"testlist0{split}.txt"
+  exp2b_fedstvit_stageprotected_ucf101.py:69:            with open(list_file, "r", encoding="utf-8") as f:
+  exp2b_fedstvit_stageprotected_ucf101.py:70:                for line in f:
+  exp2b_fedstvit_stageprotected_ucf101.py:71:                    rel = line.strip()
+  exp2b_fedstvit_stageprotected_ucf101.py:72:                    if rel:
+  exp2b_fedstvit_stageprotected_ucf101.py:73:                        rp = Path(rel)
+  exp2b_fedstvit_stageprotected_ucf101.py:74:                        self.samples.append(
+  exp2b_fedstvit_stageprotected_ucf101.py:75:                            (self.root / rp, self.class_to_idx[rp.parts[0]])
+  exp2b_fedstvit_stageprotected_ucf101.py:76:                        )
+  exp2b_fedstvit_stageprotected_ucf101.py:136:    rng.shuffle(idx)
+  exp2b_fedstvit_stageprotected_ucf101.py:137:    chunks = np.array_split(idx, k)
+  exp2b_fedstvit_stageprotected_ucf101.py:138:    return {i: chunks[i].tolist() for i in range(k)}
+  exp2b_fedstvit_stageprotected_ucf101.py:139:
+  exp2b_fedstvit_stageprotected_ucf101.py:140:
+> exp2b_fedstvit_stageprotected_ucf101.py:141:def parameter_group_name(name):
+  exp2b_fedstvit_stageprotected_ucf101.py:142:    parts = name.split(".")
+  exp2b_fedstvit_stageprotected_ucf101.py:143:    if name.startswith("patch_embed."):
+  exp2b_fedstvit_stageprotected_ucf101.py:144:        return "patch_embed"
+  exp2b_fedstvit_stageprotected_ucf101.py:145:    if name.startswith("features.") and len(parts) >= 2:
+  exp2b_fedstvit_stageprotected_ucf101.py:146:        if len(parts) >= 3 and parts[2].isdigit():
+  exp2b_fedstvit_stageprotected_ucf101.py:147:            return ".".join(parts[:3])
+  exp2b_fedstvit_stageprotected_ucf101.py:148:        return ".".join(parts[:2])
+  exp2b_fedstvit_stageprotected_ucf101.py:149:    if name.startswith("norm."):
+  exp2b_fedstvit_stageprotected_ucf101.py:151:    if name.startswith("head."):
+  exp2b_fedstvit_stageprotected_ucf101.py:152:        return "head"
+  exp2b_fedstvit_stageprotected_ucf101.py:153:    return parts[0]
+  exp2b_fedstvit_stageprotected_ucf101.py:154:
+  exp2b_fedstvit_stageprotected_ucf101.py:155:
+> exp2b_fedstvit_stageprotected_ucf101.py:156:def build_group_map(model):
+  exp2b_fedstvit_stageprotected_ucf101.py:157:    groups = defaultdict(list)
+  exp2b_fedstvit_stageprotected_ucf101.py:158:    for name, _ in model.named_parameters():
+> exp2b_fedstvit_stageprotected_ucf101.py:159:        groups[parameter_group_name(name)].append(name)
+  exp2b_fedstvit_stageprotected_ucf101.py:160:    return dict(groups)
+  exp2b_fedstvit_stageprotected_ucf101.py:161:
+  exp2b_fedstvit_stageprotected_ucf101.py:162:
+  exp2b_fedstvit_stageprotected_ucf101.py:163:def group_costs_bytes(model, groups):
+  exp2b_fedstvit_stageprotected_ucf101.py:164:    named = dict(model.named_parameters())
+  exp2b_fedstvit_stageprotected_ucf101.py:165:    return {
+  exp2b_fedstvit_stageprotected_ucf101.py:166:        g: sum(named[n].numel() * named[n].element_size() for n in names)
+  exp2b_fedstvit_stageprotected_ucf101.py:167:        for g, names in groups.items()
+  exp2b_fedstvit_stageprotected_ucf101.py:316:
+  exp2b_fedstvit_stageprotected_ucf101.py:317:    return updates, utilities
+  exp2b_fedstvit_stageprotected_ucf101.py:318:
+  exp2b_fedstvit_stageprotected_ucf101.py:319:
+  exp2b_fedstvit_stageprotected_ucf101.py:320:def label_diversity(dataset, indices, num_classes=101):
+> exp2b_fedstvit_stageprotected_ucf101.py:321:    if isinstance(dataset, Subset):
+  exp2b_fedstvit_stageprotected_ucf101.py:322:        base = dataset.dataset
+  exp2b_fedstvit_stageprotected_ucf101.py:323:        resolved = [dataset.indices[i] for i in indices]
+  exp2b_fedstvit_stageprotected_ucf101.py:324:    else:
+  exp2b_fedstvit_stageprotected_ucf101.py:325:        base = dataset
+  exp2b_fedstvit_stageprotected_ucf101.py:326:        resolved = indices
+  exp2b_fedstvit_stageprotected_ucf101.py:327:
+  exp2b_fedstvit_stageprotected_ucf101.py:328:    labels = [base.samples[i][1] for i in resolved]
+  exp2b_fedstvit_stageprotected_ucf101.py:329:    counts = np.bincount(labels, minlength=num_classes).astype(np.float64)
+  exp2b_fedstvit_stageprotected_ucf101.py:502:    print("=" * 88)
+  exp2b_fedstvit_stageprotected_ucf101.py:503:
+  exp2b_fedstvit_stageprotected_ucf101.py:504:    weights = Swin3D_T_Weights.DEFAULT
+  exp2b_fedstvit_stageprotected_ucf101.py:505:    transform = weights.transforms()
+  exp2b_fedstvit_stageprotected_ucf101.py:506:
+> exp2b_fedstvit_stageprotected_ucf101.py:507:    train_dataset = UCF101Dataset(
+  exp2b_fedstvit_stageprotected_ucf101.py:508:        args.root, args.splits, True, args.split,
+  exp2b_fedstvit_stageprotected_ucf101.py:509:        args.num_frames, transform
+  exp2b_fedstvit_stageprotected_ucf101.py:510:    )
+> exp2b_fedstvit_stageprotected_ucf101.py:511:    val_dataset = UCF101Dataset(
+  exp2b_fedstvit_stageprotected_ucf101.py:512:        args.root, args.splits, False, args.split,
+  exp2b_fedstvit_stageprotected_ucf101.py:513:        args.num_frames, transform
+  exp2b_fedstvit_stageprotected_ucf101.py:514:    )
+  exp2b_fedstvit_stageprotected_ucf101.py:515:
+  exp2b_fedstvit_stageprotected_ucf101.py:516:    if args.smoke:
+> exp2b_fedstvit_stageprotected_ucf101.py:517:        train_dataset = Subset(
+> exp2b_fedstvit_stageprotected_ucf101.py:518:            train_dataset,
+> exp2b_fedstvit_stageprotected_ucf101.py:519:            range(min(50, len(train_dataset)))
+  exp2b_fedstvit_stageprotected_ucf101.py:520:        )
+> exp2b_fedstvit_stageprotected_ucf101.py:521:        val_dataset = Subset(
+> exp2b_fedstvit_stageprotected_ucf101.py:522:            val_dataset,
+> exp2b_fedstvit_stageprotected_ucf101.py:523:            range(min(20, len(val_dataset)))
+  exp2b_fedstvit_stageprotected_ucf101.py:524:        )
+  exp2b_fedstvit_stageprotected_ucf101.py:525:        args.rounds = 1
+  exp2b_fedstvit_stageprotected_ucf101.py:526:        args.local_epochs = 1
+  exp2b_fedstvit_stageprotected_ucf101.py:527:        print("*** SMOKE MODE: 50 train / 20 val / 1 round ***")
+  exp2b_fedstvit_stageprotected_ucf101.py:528:
+  exp2b_fedstvit_stageprotected_ucf101.py:529:    partitions = iid_partition(
+> exp2b_fedstvit_stageprotected_ucf101.py:530:        len(train_dataset), args.clients, args.seed
+  exp2b_fedstvit_stageprotected_ucf101.py:531:    )
+  exp2b_fedstvit_stageprotected_ucf101.py:532:
+  exp2b_fedstvit_stageprotected_ucf101.py:533:    print("\nClient sample counts:")
+  exp2b_fedstvit_stageprotected_ucf101.py:534:    for k in range(args.clients):
+  exp2b_fedstvit_stageprotected_ucf101.py:535:        print(f"  Client {k+1}: {len(partitions[k])}")
+  exp2b_fedstvit_stageprotected_ucf101.py:536:
+  exp2b_fedstvit_stageprotected_ucf101.py:537:    val_loader = DataLoader(
+> exp2b_fedstvit_stageprotected_ucf101.py:538:        val_dataset,
+  exp2b_fedstvit_stageprotected_ucf101.py:539:        batch_size=args.batch_size,
+  exp2b_fedstvit_stageprotected_ucf101.py:540:        shuffle=False,
+  exp2b_fedstvit_stageprotected_ucf101.py:541:        num_workers=args.workers,
+  exp2b_fedstvit_stageprotected_ucf101.py:542:        pin_memory=(device.type == "cuda")
+  exp2b_fedstvit_stageprotected_ucf101.py:543:    )
+  exp2b_fedstvit_stageprotected_ucf101.py:544:
+  exp2b_fedstvit_stageprotected_ucf101.py:545:    global_model = swin3d_t(weights=weights)
+  exp2b_fedstvit_stageprotected_ucf101.py:546:    in_features = global_model.head.in_features
+  exp2b_fedstvit_stageprotected_ucf101.py:547:    global_model.head = nn.Linear(in_features, 101)
+  exp2b_fedstvit_stageprotected_ucf101.py:548:    global_model = global_model.to(device)
+  exp2b_fedstvit_stageprotected_ucf101.py:549:
+  exp2b_fedstvit_stageprotected_ucf101.py:550:    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
+  exp2b_fedstvit_stageprotected_ucf101.py:551:
+> exp2b_fedstvit_stageprotected_ucf101.py:552:    groups = build_group_map(global_model)
+  exp2b_fedstvit_stageprotected_ucf101.py:553:    costs = group_costs_bytes(global_model, groups)
+  exp2b_fedstvit_stageprotected_ucf101.py:554:
+  exp2b_fedstvit_stageprotected_ucf101.py:555:    full_param_bytes = sum(costs.values())
+  exp2b_fedstvit_stageprotected_ucf101.py:556:    full_param_mb = full_param_bytes / (1024 ** 2)
+  exp2b_fedstvit_stageprotected_ucf101.py:557:    fedavg_uplink_mb_round = full_param_mb * args.clients
+  exp2b_fedstvit_stageprotected_ucf101.py:558:
+  exp2b_fedstvit_stageprotected_ucf101.py:559:    total_params = sum(
+  exp2b_fedstvit_stageprotected_ucf101.py:560:        p.numel() for p in global_model.parameters()
+  exp2b_fedstvit_stageprotected_ucf101.py:600:        global_params = clone_named_parameters(global_model)
+  exp2b_fedstvit_stageprotected_ucf101.py:601:        client_records = []
+  exp2b_fedstvit_stageprotected_ucf101.py:602:
+  exp2b_fedstvit_stageprotected_ucf101.py:603:        for client_id in range(args.clients):
+  exp2b_fedstvit_stageprotected_ucf101.py:604:            indices = partitions[client_id]
+> exp2b_fedstvit_stageprotected_ucf101.py:605:            client_dataset = Subset(train_dataset, indices)
+  exp2b_fedstvit_stageprotected_ucf101.py:606:            client_loader = DataLoader(
+  exp2b_fedstvit_stageprotected_ucf101.py:607:                client_dataset,
+  exp2b_fedstvit_stageprotected_ucf101.py:608:                batch_size=args.batch_size,
+  exp2b_fedstvit_stageprotected_ucf101.py:609:                shuffle=True,
+  exp2b_fedstvit_stageprotected_ucf101.py:610:                num_workers=args.workers,
+  exp2b_fedstvit_stageprotected_ucf101.py:611:                pin_memory=(device.type == "cuda")
+  exp2b_fedstvit_stageprotected_ucf101.py:612:            )
+  exp2b_fedstvit_stageprotected_ucf101.py:613:
+  exp2b_fedstvit_stageprotected_ucf101.py:641:                stage_responses,
+  exp2b_fedstvit_stageprotected_ucf101.py:642:                args.alpha
+  exp2b_fedstvit_stageprotected_ucf101.py:643:            )
+  exp2b_fedstvit_stageprotected_ucf101.py:644:
+  exp2b_fedstvit_stageprotected_ucf101.py:645:            diversity = label_diversity(
+> exp2b_fedstvit_stageprotected_ucf101.py:646:                train_dataset,
+  exp2b_fedstvit_stageprotected_ucf101.py:647:                indices,
+  exp2b_fedstvit_stageprotected_ucf101.py:648:                num_classes=101
+  exp2b_fedstvit_stageprotected_ucf101.py:649:            )
+  exp2b_fedstvit_stageprotected_ucf101.py:650:
+  exp2b_fedstvit_stageprotected_ucf101.py:651:            quality_raw = float(
+  exp2b_fedstvit_stageprotected_ucf101.py:652:                np.mean(list(utilities.values()))
+  exp2b_fedstvit_stageprotected_ucf101.py:653:            )
+  exp2b_fedstvit_stageprotected_ucf101.py:654:
+
+========== exp3_noniid_ucf101.py ==========
+  exp3_noniid_ucf101.py:6:from pathlib import Path
+  exp3_noniid_ucf101.py:7:
+  exp3_noniid_ucf101.py:8:import numpy as np
+  exp3_noniid_ucf101.py:9:import torch
+  exp3_noniid_ucf101.py:10:import torch.nn as nn
+> exp3_noniid_ucf101.py:11:from torch.utils.data import DataLoader, Subset
+  exp3_noniid_ucf101.py:12:from torchvision.models.video import swin3d_t, Swin3D_T_Weights
+  exp3_noniid_ucf101.py:13:
+  exp3_noniid_ucf101.py:14:import exp2b_fedstvit_stageprotected_ucf101 as base
+  exp3_noniid_ucf101.py:15:
+  exp3_noniid_ucf101.py:16:
+  exp3_noniid_ucf101.py:17:def seed_everything(seed=42):
+  exp3_noniid_ucf101.py:18:    random.seed(seed)
+  exp3_noniid_ucf101.py:19:    np.random.seed(seed)
+  exp3_noniid_ucf101.py:21:    if torch.cuda.is_available():
+  exp3_noniid_ucf101.py:22:        torch.cuda.manual_seed_all(seed)
+  exp3_noniid_ucf101.py:23:
+  exp3_noniid_ucf101.py:24:
+  exp3_noniid_ucf101.py:25:def get_labels(dataset):
+> exp3_noniid_ucf101.py:26:    if isinstance(dataset, Subset):
+  exp3_noniid_ucf101.py:27:        base_ds = dataset.dataset
+  exp3_noniid_ucf101.py:28:        return [base_ds.samples[i][1] for i in dataset.indices]
+  exp3_noniid_ucf101.py:29:    return [sample[1] for sample in dataset.samples]
+  exp3_noniid_ucf101.py:30:
+  exp3_noniid_ucf101.py:31:
+  exp3_noniid_ucf101.py:32:def dirichlet_partition(
+  exp3_noniid_ucf101.py:33:    dataset,
+  exp3_noniid_ucf101.py:34:    num_clients,
+  exp3_noniid_ucf101.py:226:            ])
+  exp3_noniid_ucf101.py:227:
+  exp3_noniid_ucf101.py:228:
+  exp3_noniid_ucf101.py:229:def run_fedavg(
+  exp3_noniid_ucf101.py:230:    args,
+> exp3_noniid_ucf101.py:231:    train_dataset,
+> exp3_noniid_ucf101.py:232:    val_dataset,
+  exp3_noniid_ucf101.py:233:    partitions,
+  exp3_noniid_ucf101.py:234:    output_dir,
+  exp3_noniid_ucf101.py:235:    device,
+  exp3_noniid_ucf101.py:236:):
+  exp3_noniid_ucf101.py:237:    weights = Swin3D_T_Weights.DEFAULT
+  exp3_noniid_ucf101.py:238:
+  exp3_noniid_ucf101.py:239:    model = swin3d_t(weights=weights)
+  exp3_noniid_ucf101.py:240:    model.head = nn.Linear(
+  exp3_noniid_ucf101.py:246:    criterion = nn.CrossEntropyLoss(
+  exp3_noniid_ucf101.py:247:        label_smoothing=0.1
+  exp3_noniid_ucf101.py:248:    )
+  exp3_noniid_ucf101.py:249:
+  exp3_noniid_ucf101.py:250:    val_loader = DataLoader(
+> exp3_noniid_ucf101.py:251:        val_dataset,
+  exp3_noniid_ucf101.py:252:        batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:253:        shuffle=False,
+  exp3_noniid_ucf101.py:254:        num_workers=args.workers,
+  exp3_noniid_ucf101.py:255:        pin_memory=(device.type == "cuda"),
+  exp3_noniid_ucf101.py:256:    )
+  exp3_noniid_ucf101.py:257:
+> exp3_noniid_ucf101.py:258:    groups = base.build_group_map(model)
+  exp3_noniid_ucf101.py:259:    costs = base.group_costs_bytes(
+  exp3_noniid_ucf101.py:260:        model,
+  exp3_noniid_ucf101.py:261:        groups,
+  exp3_noniid_ucf101.py:262:    )
+  exp3_noniid_ucf101.py:263:
+  exp3_noniid_ucf101.py:264:    full_param_mb = (
+  exp3_noniid_ucf101.py:265:        sum(costs.values()) / (1024 ** 2)
+  exp3_noniid_ucf101.py:266:    )
+  exp3_noniid_ucf101.py:318:        client_losses = []
+  exp3_noniid_ucf101.py:319:
+  exp3_noniid_ucf101.py:320:        for k in range(args.clients):
+  exp3_noniid_ucf101.py:321:            indices = partitions[k]
+  exp3_noniid_ucf101.py:322:
+> exp3_noniid_ucf101.py:323:            client_ds = Subset(
+> exp3_noniid_ucf101.py:324:                train_dataset,
+  exp3_noniid_ucf101.py:325:                indices,
+  exp3_noniid_ucf101.py:326:            )
+  exp3_noniid_ucf101.py:327:
+  exp3_noniid_ucf101.py:328:            loader = DataLoader(
+  exp3_noniid_ucf101.py:329:                client_ds,
+  exp3_noniid_ucf101.py:330:                batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:331:                shuffle=True,
+  exp3_noniid_ucf101.py:332:                num_workers=args.workers,
+  exp3_noniid_ucf101.py:363:            )
+  exp3_noniid_ucf101.py:364:
+  exp3_noniid_ucf101.py:365:            print(
+  exp3_noniid_ucf101.py:366:                f"Client {k+1}/{args.clients} "
+  exp3_noniid_ucf101.py:367:                f"| samples={len(client_ds)} "
+> exp3_noniid_ucf101.py:368:                f"| H={normalized_label_entropy(train_dataset, indices):.3f} "
+> exp3_noniid_ucf101.py:369:                f"| classes={active_class_count(train_dataset, indices)} "
+  exp3_noniid_ucf101.py:370:                f"| loss={loss:.4f} "
+  exp3_noniid_ucf101.py:371:                f"| time={sec:.1f}s"
+  exp3_noniid_ucf101.py:372:            )
+  exp3_noniid_ucf101.py:373:
+  exp3_noniid_ucf101.py:374:        fedavg_parameter_aggregate(
+  exp3_noniid_ucf101.py:375:            model,
+  exp3_noniid_ucf101.py:376:            client_params,
+  exp3_noniid_ucf101.py:377:            client_sizes,
+  exp3_noniid_ucf101.py:476:    }
+  exp3_noniid_ucf101.py:477:
+  exp3_noniid_ucf101.py:478:
+  exp3_noniid_ucf101.py:479:def run_fedst(
+  exp3_noniid_ucf101.py:480:    args,
+> exp3_noniid_ucf101.py:481:    train_dataset,
+> exp3_noniid_ucf101.py:482:    val_dataset,
+  exp3_noniid_ucf101.py:483:    partitions,
+  exp3_noniid_ucf101.py:484:    output_dir,
+  exp3_noniid_ucf101.py:485:    device,
+  exp3_noniid_ucf101.py:486:):
+  exp3_noniid_ucf101.py:487:    weights = Swin3D_T_Weights.DEFAULT
+  exp3_noniid_ucf101.py:488:
+  exp3_noniid_ucf101.py:489:    model = swin3d_t(weights=weights)
+  exp3_noniid_ucf101.py:490:    model.head = nn.Linear(
+  exp3_noniid_ucf101.py:496:    criterion = nn.CrossEntropyLoss(
+  exp3_noniid_ucf101.py:497:        label_smoothing=0.1
+  exp3_noniid_ucf101.py:498:    )
+  exp3_noniid_ucf101.py:499:
+  exp3_noniid_ucf101.py:500:    val_loader = DataLoader(
+> exp3_noniid_ucf101.py:501:        val_dataset,
+  exp3_noniid_ucf101.py:502:        batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:503:        shuffle=False,
+  exp3_noniid_ucf101.py:504:        num_workers=args.workers,
+  exp3_noniid_ucf101.py:505:        pin_memory=(device.type == "cuda"),
+  exp3_noniid_ucf101.py:506:    )
+  exp3_noniid_ucf101.py:507:
+> exp3_noniid_ucf101.py:508:    groups = base.build_group_map(model)
+  exp3_noniid_ucf101.py:509:    costs = base.group_costs_bytes(
+  exp3_noniid_ucf101.py:510:        model,
+  exp3_noniid_ucf101.py:511:        groups,
+  exp3_noniid_ucf101.py:512:    )
+  exp3_noniid_ucf101.py:513:
+  exp3_noniid_ucf101.py:514:    full_param_bytes = sum(
+  exp3_noniid_ucf101.py:515:        costs.values()
+  exp3_noniid_ucf101.py:516:    )
+  exp3_noniid_ucf101.py:596:        client_records = []
+  exp3_noniid_ucf101.py:597:
+  exp3_noniid_ucf101.py:598:        for k in range(args.clients):
+  exp3_noniid_ucf101.py:599:            indices = partitions[k]
+  exp3_noniid_ucf101.py:600:
+> exp3_noniid_ucf101.py:601:            client_ds = Subset(
+> exp3_noniid_ucf101.py:602:                train_dataset,
+  exp3_noniid_ucf101.py:603:                indices,
+  exp3_noniid_ucf101.py:604:            )
+  exp3_noniid_ucf101.py:605:
+  exp3_noniid_ucf101.py:606:            loader = DataLoader(
+  exp3_noniid_ucf101.py:607:                client_ds,
+  exp3_noniid_ucf101.py:608:                batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:609:                shuffle=True,
+  exp3_noniid_ucf101.py:610:                num_workers=args.workers,
+  exp3_noniid_ucf101.py:649:                    args.alpha,
+  exp3_noniid_ucf101.py:650:                )
+  exp3_noniid_ucf101.py:651:            )
+  exp3_noniid_ucf101.py:652:
+  exp3_noniid_ucf101.py:653:            H = normalized_label_entropy(
+> exp3_noniid_ucf101.py:654:                train_dataset,
+  exp3_noniid_ucf101.py:655:                indices,
+  exp3_noniid_ucf101.py:656:                num_classes=101,
+  exp3_noniid_ucf101.py:657:            )
+  exp3_noniid_ucf101.py:658:
+  exp3_noniid_ucf101.py:659:            quality = float(
+  exp3_noniid_ucf101.py:660:                np.mean(
+  exp3_noniid_ucf101.py:661:                    list(
+  exp3_noniid_ucf101.py:662:                        utilities.values()
+  exp3_noniid_ucf101.py:683:
+  exp3_noniid_ucf101.py:684:            print(
+  exp3_noniid_ucf101.py:685:                f"Client {k+1}/{args.clients} "
+  exp3_noniid_ucf101.py:686:                f"| samples={len(client_ds)} "
+  exp3_noniid_ucf101.py:687:                f"| H={H:.3f} "
+> exp3_noniid_ucf101.py:688:                f"| classes={active_class_count(train_dataset, indices)} "
+  exp3_noniid_ucf101.py:689:                f"| Q={quality:.6e} "
+  exp3_noniid_ucf101.py:690:                f"| loss={loss:.4f} "
+  exp3_noniid_ucf101.py:691:                f"| time={sec:.1f}s"
+  exp3_noniid_ucf101.py:692:            )
+  exp3_noniid_ucf101.py:693:
+  exp3_noniid_ucf101.py:694:        q_norm = base.minmax_list([
+  exp3_noniid_ucf101.py:695:            rec["quality_raw"]
+  exp3_noniid_ucf101.py:696:            for rec in client_records
+  exp3_noniid_ucf101.py:1100:    )
+  exp3_noniid_ucf101.py:1101:
+  exp3_noniid_ucf101.py:1102:    weights = Swin3D_T_Weights.DEFAULT
+  exp3_noniid_ucf101.py:1103:    transform = weights.transforms()
+  exp3_noniid_ucf101.py:1104:
+> exp3_noniid_ucf101.py:1105:    train_dataset = base.UCF101Dataset(
+  exp3_noniid_ucf101.py:1106:        args.root,
+  exp3_noniid_ucf101.py:1107:        args.splits,
+  exp3_noniid_ucf101.py:1108:        True,
+  exp3_noniid_ucf101.py:1109:        1,
+  exp3_noniid_ucf101.py:1110:        args.num_frames,
+  exp3_noniid_ucf101.py:1111:        transform,
+  exp3_noniid_ucf101.py:1112:    )
+  exp3_noniid_ucf101.py:1113:
+> exp3_noniid_ucf101.py:1114:    val_dataset = base.UCF101Dataset(
+  exp3_noniid_ucf101.py:1115:        args.root,
+  exp3_noniid_ucf101.py:1116:        args.splits,
+  exp3_noniid_ucf101.py:1117:        False,
+  exp3_noniid_ucf101.py:1118:        1,
+  exp3_noniid_ucf101.py:1119:        args.num_frames,
+  exp3_noniid_ucf101.py:1120:        transform,
+  exp3_noniid_ucf101.py:1121:    )
+  exp3_noniid_ucf101.py:1122:
+  exp3_noniid_ucf101.py:1123:    if args.smoke:
+> exp3_noniid_ucf101.py:1124:        train_dataset = Subset(
+> exp3_noniid_ucf101.py:1125:            train_dataset,
+  exp3_noniid_ucf101.py:1126:            range(
+  exp3_noniid_ucf101.py:1127:                min(
+  exp3_noniid_ucf101.py:1128:                    250,
+> exp3_noniid_ucf101.py:1129:                    len(train_dataset),
+  exp3_noniid_ucf101.py:1130:                )
+  exp3_noniid_ucf101.py:1131:            ),
+  exp3_noniid_ucf101.py:1132:        )
+  exp3_noniid_ucf101.py:1133:
+> exp3_noniid_ucf101.py:1134:        val_dataset = Subset(
+> exp3_noniid_ucf101.py:1135:            val_dataset,
+  exp3_noniid_ucf101.py:1136:            range(
+  exp3_noniid_ucf101.py:1137:                min(
+  exp3_noniid_ucf101.py:1138:                    50,
+> exp3_noniid_ucf101.py:1139:                    len(val_dataset),
+  exp3_noniid_ucf101.py:1140:                )
+  exp3_noniid_ucf101.py:1141:            ),
+  exp3_noniid_ucf101.py:1142:        )
+  exp3_noniid_ucf101.py:1143:
+  exp3_noniid_ucf101.py:1144:        args.rounds = 1
+  exp3_noniid_ucf101.py:1145:
+  exp3_noniid_ucf101.py:1146:    partitions = dirichlet_partition(
+> exp3_noniid_ucf101.py:1147:        train_dataset,
+  exp3_noniid_ucf101.py:1148:        args.clients,
+  exp3_noniid_ucf101.py:1149:        args.beta,
+  exp3_noniid_ucf101.py:1150:        args.seed,
+  exp3_noniid_ucf101.py:1151:        min_client_samples=(
+  exp3_noniid_ucf101.py:1152:            10
+  exp3_noniid_ucf101.py:1153:            if args.smoke
+  exp3_noniid_ucf101.py:1154:            else 100
+  exp3_noniid_ucf101.py:1155:        ),
+  exp3_noniid_ucf101.py:1168:    )
+  exp3_noniid_ucf101.py:1169:
+  exp3_noniid_ucf101.py:1170:    save_partition_report(
+  exp3_noniid_ucf101.py:1171:        output_dir
+  exp3_noniid_ucf101.py:1172:        / "partition_summary.csv",
+> exp3_noniid_ucf101.py:1173:        train_dataset,
+  exp3_noniid_ucf101.py:1174:        partitions,
+  exp3_noniid_ucf101.py:1175:    )
+  exp3_noniid_ucf101.py:1176:
+  exp3_noniid_ucf101.py:1177:    print("=" * 88)
+  exp3_noniid_ucf101.py:1178:    print("Exp-3: Non-IID UCF101")
+  exp3_noniid_ucf101.py:1179:    print("=" * 88)
+  exp3_noniid_ucf101.py:1180:    print(
+  exp3_noniid_ucf101.py:1181:        f"Method       : {args.method}"
+  exp3_noniid_ucf101.py:1202:        args.clients
+  exp3_noniid_ucf101.py:1203:    ):
+  exp3_noniid_ucf101.py:1204:        print(
+  exp3_noniid_ucf101.py:1205:            f"  Client {k+1}: "
+  exp3_noniid_ucf101.py:1206:            f"samples={len(partitions[k])}, "
+> exp3_noniid_ucf101.py:1207:            f"classes={active_class_count(train_dataset, partitions[k])}, "
+> exp3_noniid_ucf101.py:1208:            f"H={normalized_label_entropy(train_dataset, partitions[k]):.3f}"
+  exp3_noniid_ucf101.py:1209:        )
+  exp3_noniid_ucf101.py:1210:
+  exp3_noniid_ucf101.py:1211:    if args.method == "fedavg":
+  exp3_noniid_ucf101.py:1212:        summary = run_fedavg(
+  exp3_noniid_ucf101.py:1213:            args,
+> exp3_noniid_ucf101.py:1214:            train_dataset,
+> exp3_noniid_ucf101.py:1215:            val_dataset,
+  exp3_noniid_ucf101.py:1216:            partitions,
+  exp3_noniid_ucf101.py:1217:            output_dir,
+  exp3_noniid_ucf101.py:1218:            device,
+  exp3_noniid_ucf101.py:1219:        )
+  exp3_noniid_ucf101.py:1220:    else:
+  exp3_noniid_ucf101.py:1221:        summary = run_fedst(
+  exp3_noniid_ucf101.py:1222:            args,
+> exp3_noniid_ucf101.py:1223:            train_dataset,
+> exp3_noniid_ucf101.py:1224:            val_dataset,
+  exp3_noniid_ucf101.py:1225:            partitions,
+  exp3_noniid_ucf101.py:1226:            output_dir,
+  exp3_noniid_ucf101.py:1227:            device,
+  exp3_noniid_ucf101.py:1228:        )
+  exp3_noniid_ucf101.py:1229:
+  exp3_noniid_ucf101.py:1230:    with open(
+  exp3_noniid_ucf101.py:1231:        output_dir / "summary.json",
+  exp3_noniid_ucf101.py:1232:        "w",
+
+

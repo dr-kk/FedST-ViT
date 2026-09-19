@@ -1,0 +1,294 @@
+﻿
+========== exp1_fedavg_ucf101.py ==========
+
+  exp1_fedavg_ucf101.py:110:    correct = pred.eq(targets.view(1, -1).expand_as(pred))
+  exp1_fedavg_ucf101.py:111:    return [correct[:k].reshape(-1).float().sum().item() for k in topk]
+  exp1_fedavg_ucf101.py:112:
+  exp1_fedavg_ucf101.py:113:
+  exp1_fedavg_ucf101.py:114:@torch.no_grad()
+> exp1_fedavg_ucf101.py:115:def evaluate(model, loader, criterion, device):
+  exp1_fedavg_ucf101.py:116:    model.eval()
+  exp1_fedavg_ucf101.py:117:    loss_sum = top1 = top5 = total = 0.0
+  exp1_fedavg_ucf101.py:118:    for videos, labels in loader:
+  exp1_fedavg_ucf101.py:119:        videos = videos.to(device, non_blocking=True)
+  exp1_fedavg_ucf101.py:120:        labels = labels.to(device, non_blocking=True)
+  exp1_fedavg_ucf101.py:121:        with torch.autocast("cuda", dtype=torch.float16, enabled=(device.type == "cuda")):
+  exp1_fedavg_ucf101.py:122:            logits = model(videos)
+  exp1_fedavg_ucf101.py:123:            loss = criterion(logits, labels)
+  exp1_fedavg_ucf101.py:124:        b = labels.size(0)
+  exp1_fedavg_ucf101.py:125:        c1, c5 = accuracy_topk(logits, labels)
+  exp1_fedavg_ucf101.py:126:        loss_sum += loss.item() * b
+  exp1_fedavg_ucf101.py:127:        top1 += c1
+  exp1_fedavg_ucf101.py:148:
+  exp1_fedavg_ucf101.py:149:def state_dict_size_bytes(state):
+  exp1_fedavg_ucf101.py:150:    return sum(v.numel() * v.element_size() for v in state.values() if torch.is_tensor(v))
+  exp1_fedavg_ucf101.py:151:
+  exp1_fedavg_ucf101.py:152:
+> exp1_fedavg_ucf101.py:153:def weighted_fedavg(states, sizes):
+  exp1_fedavg_ucf101.py:154:    total = float(sum(sizes))
+  exp1_fedavg_ucf101.py:155:    result = {}
+  exp1_fedavg_ucf101.py:156:    for key in states[0].keys():
+  exp1_fedavg_ucf101.py:157:        first = states[0][key]
+  exp1_fedavg_ucf101.py:158:        if torch.is_floating_point(first):
+  exp1_fedavg_ucf101.py:159:            acc = torch.zeros_like(first, dtype=torch.float32, device="cpu")
+  exp1_fedavg_ucf101.py:160:            for state, n in zip(states, sizes):
+  exp1_fedavg_ucf101.py:161:                acc.add_(state[key].float(), alpha=n / total)
+  exp1_fedavg_ucf101.py:162:            result[key] = acc.to(first.dtype)
+  exp1_fedavg_ucf101.py:163:        else:
+  exp1_fedavg_ucf101.py:164:            result[key] = first.clone()
+  exp1_fedavg_ucf101.py:165:    return result
+  exp1_fedavg_ucf101.py:245:
+  exp1_fedavg_ucf101.py:246:    print("\nClient sample counts:")
+  exp1_fedavg_ucf101.py:247:    for k in range(args.clients):
+  exp1_fedavg_ucf101.py:248:        print(f"  Client {k+1}: {len(parts[k])}")
+  exp1_fedavg_ucf101.py:249:
+> exp1_fedavg_ucf101.py:250:    val_loader = DataLoader(
+  exp1_fedavg_ucf101.py:251:        val_ds,
+  exp1_fedavg_ucf101.py:252:        batch_size=args.batch_size,
+  exp1_fedavg_ucf101.py:253:        shuffle=False,
+  exp1_fedavg_ucf101.py:254:        num_workers=args.workers,
+  exp1_fedavg_ucf101.py:255:        pin_memory=(device.type == "cuda"),
+  exp1_fedavg_ucf101.py:256:    )
+  exp1_fedavg_ucf101.py:257:
+  exp1_fedavg_ucf101.py:258:    model = swin3d_t(weights=weights)
+  exp1_fedavg_ucf101.py:259:    model.head = nn.Linear(model.head.in_features, 101)
+  exp1_fedavg_ucf101.py:260:    model = model.to(device)
+  exp1_fedavg_ucf101.py:261:
+  exp1_fedavg_ucf101.py:262:    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
+  exp1_fedavg_ucf101.py:326:        del states
+  exp1_fedavg_ucf101.py:327:
+  exp1_fedavg_ucf101.py:328:        if device.type == "cuda":
+  exp1_fedavg_ucf101.py:329:            torch.cuda.empty_cache()
+  exp1_fedavg_ucf101.py:330:
+> exp1_fedavg_ucf101.py:331:        val = evaluate(model, val_loader, criterion, device)
+  exp1_fedavg_ucf101.py:332:
+  exp1_fedavg_ucf101.py:333:        uplink = model_mb * args.clients
+  exp1_fedavg_ucf101.py:334:        downlink = model_mb * args.clients
+  exp1_fedavg_ucf101.py:335:        total_comm = uplink + downlink
+  exp1_fedavg_ucf101.py:336:        cumulative_uplink += uplink
+  exp1_fedavg_ucf101.py:337:        cumulative_total += total_comm
+  exp1_fedavg_ucf101.py:338:
+  exp1_fedavg_ucf101.py:339:        round_sec = time.time() - round_start
+  exp1_fedavg_ucf101.py:340:        peak_gpu = (
+  exp1_fedavg_ucf101.py:341:            torch.cuda.max_memory_allocated() / (1024 ** 2)
+  exp1_fedavg_ucf101.py:342:            if device.type == "cuda" else 0.0
+  exp1_fedavg_ucf101.py:343:        )
+
+========== exp2b_fedstvit_stageprotected_ucf101.py ==========
+  exp2b_fedstvit_stageprotected_ucf101.py:103:        for k in topk
+  exp2b_fedstvit_stageprotected_ucf101.py:104:    ]
+  exp2b_fedstvit_stageprotected_ucf101.py:105:
+  exp2b_fedstvit_stageprotected_ucf101.py:106:
+  exp2b_fedstvit_stageprotected_ucf101.py:107:@torch.no_grad()
+> exp2b_fedstvit_stageprotected_ucf101.py:108:def evaluate(model, loader, criterion, device):
+  exp2b_fedstvit_stageprotected_ucf101.py:109:    model.eval()
+  exp2b_fedstvit_stageprotected_ucf101.py:110:    loss_sum = top1 = top5 = total = 0.0
+  exp2b_fedstvit_stageprotected_ucf101.py:111:    for videos, labels in loader:
+  exp2b_fedstvit_stageprotected_ucf101.py:112:        videos = videos.to(device, non_blocking=True)
+  exp2b_fedstvit_stageprotected_ucf101.py:113:        labels = labels.to(device, non_blocking=True)
+  exp2b_fedstvit_stageprotected_ucf101.py:114:        with torch.autocast(
+  exp2b_fedstvit_stageprotected_ucf101.py:115:            device_type="cuda", dtype=torch.float16,
+  exp2b_fedstvit_stageprotected_ucf101.py:116:            enabled=(device.type == "cuda")
+  exp2b_fedstvit_stageprotected_ucf101.py:117:        ):
+  exp2b_fedstvit_stageprotected_ucf101.py:118:            logits = model(videos)
+  exp2b_fedstvit_stageprotected_ucf101.py:119:            loss = criterion(logits, labels)
+  exp2b_fedstvit_stageprotected_ucf101.py:120:        b = labels.size(0)
+  exp2b_fedstvit_stageprotected_ucf101.py:158:    for name, _ in model.named_parameters():
+  exp2b_fedstvit_stageprotected_ucf101.py:159:        groups[parameter_group_name(name)].append(name)
+  exp2b_fedstvit_stageprotected_ucf101.py:160:    return dict(groups)
+  exp2b_fedstvit_stageprotected_ucf101.py:161:
+  exp2b_fedstvit_stageprotected_ucf101.py:162:
+> exp2b_fedstvit_stageprotected_ucf101.py:163:def group_costs_bytes(model, groups):
+  exp2b_fedstvit_stageprotected_ucf101.py:164:    named = dict(model.named_parameters())
+  exp2b_fedstvit_stageprotected_ucf101.py:165:    return {
+  exp2b_fedstvit_stageprotected_ucf101.py:166:        g: sum(named[n].numel() * named[n].element_size() for n in names)
+  exp2b_fedstvit_stageprotected_ucf101.py:167:        for g, names in groups.items()
+  exp2b_fedstvit_stageprotected_ucf101.py:168:    }
+  exp2b_fedstvit_stageprotected_ucf101.py:169:
+  exp2b_fedstvit_stageprotected_ucf101.py:170:
+  exp2b_fedstvit_stageprotected_ucf101.py:171:def clone_named_parameters(model):
+  exp2b_fedstvit_stageprotected_ucf101.py:172:    return {
+  exp2b_fedstvit_stageprotected_ucf101.py:173:        n: p.detach().cpu().clone()
+  exp2b_fedstvit_stageprotected_ucf101.py:174:        for n, p in model.named_parameters()
+  exp2b_fedstvit_stageprotected_ucf101.py:175:    }
+  exp2b_fedstvit_stageprotected_ucf101.py:532:
+  exp2b_fedstvit_stageprotected_ucf101.py:533:    print("\nClient sample counts:")
+  exp2b_fedstvit_stageprotected_ucf101.py:534:    for k in range(args.clients):
+  exp2b_fedstvit_stageprotected_ucf101.py:535:        print(f"  Client {k+1}: {len(partitions[k])}")
+  exp2b_fedstvit_stageprotected_ucf101.py:536:
+> exp2b_fedstvit_stageprotected_ucf101.py:537:    val_loader = DataLoader(
+  exp2b_fedstvit_stageprotected_ucf101.py:538:        val_dataset,
+  exp2b_fedstvit_stageprotected_ucf101.py:539:        batch_size=args.batch_size,
+  exp2b_fedstvit_stageprotected_ucf101.py:540:        shuffle=False,
+  exp2b_fedstvit_stageprotected_ucf101.py:541:        num_workers=args.workers,
+  exp2b_fedstvit_stageprotected_ucf101.py:542:        pin_memory=(device.type == "cuda")
+  exp2b_fedstvit_stageprotected_ucf101.py:543:    )
+  exp2b_fedstvit_stageprotected_ucf101.py:544:
+  exp2b_fedstvit_stageprotected_ucf101.py:545:    global_model = swin3d_t(weights=weights)
+  exp2b_fedstvit_stageprotected_ucf101.py:546:    in_features = global_model.head.in_features
+  exp2b_fedstvit_stageprotected_ucf101.py:547:    global_model.head = nn.Linear(in_features, 101)
+  exp2b_fedstvit_stageprotected_ucf101.py:548:    global_model = global_model.to(device)
+  exp2b_fedstvit_stageprotected_ucf101.py:549:
+  exp2b_fedstvit_stageprotected_ucf101.py:551:
+  exp2b_fedstvit_stageprotected_ucf101.py:552:    groups = build_group_map(global_model)
+  exp2b_fedstvit_stageprotected_ucf101.py:553:    costs = group_costs_bytes(global_model, groups)
+  exp2b_fedstvit_stageprotected_ucf101.py:554:
+  exp2b_fedstvit_stageprotected_ucf101.py:555:    full_param_bytes = sum(costs.values())
+> exp2b_fedstvit_stageprotected_ucf101.py:556:    full_param_mb = full_param_bytes / (1024 ** 2)
+> exp2b_fedstvit_stageprotected_ucf101.py:557:    fedavg_uplink_mb_round = full_param_mb * args.clients
+  exp2b_fedstvit_stageprotected_ucf101.py:558:
+  exp2b_fedstvit_stageprotected_ucf101.py:559:    total_params = sum(
+  exp2b_fedstvit_stageprotected_ucf101.py:560:        p.numel() for p in global_model.parameters()
+  exp2b_fedstvit_stageprotected_ucf101.py:561:    )
+  exp2b_fedstvit_stageprotected_ucf101.py:562:
+  exp2b_fedstvit_stageprotected_ucf101.py:563:    print(f"\nModel parameters       : {total_params / 1e6:.2f} M")
+> exp2b_fedstvit_stageprotected_ucf101.py:564:    print(f"Trainable payload      : {full_param_mb:.2f} MB")
+  exp2b_fedstvit_stageprotected_ucf101.py:565:    print(f"Parameter groups       : {len(groups)}")
+  exp2b_fedstvit_stageprotected_ucf101.py:566:    print(f"FedAvg uplink reference: {fedavg_uplink_mb_round:.2f} MB/round")
+  exp2b_fedstvit_stageprotected_ucf101.py:567:
+  exp2b_fedstvit_stageprotected_ucf101.py:568:    metrics_csv = output_dir / "round_metrics.csv"
+  exp2b_fedstvit_stageprotected_ucf101.py:569:    with open(metrics_csv, "w", newline="", encoding="utf-8") as f:
+  exp2b_fedstvit_stageprotected_ucf101.py:570:        csv.writer(f).writerow([
+  exp2b_fedstvit_stageprotected_ucf101.py:571:            "round", "mean_client_loss", "val_loss", "top1", "top5",
+  exp2b_fedstvit_stageprotected_ucf101.py:572:            "uplink_mb_round", "fedavg_uplink_mb_round",
+  exp2b_fedstvit_stageprotected_ucf101.py:573:            "comm_reduction_pct", "cumulative_uplink_mb",
+  exp2b_fedstvit_stageprotected_ucf101.py:574:            "round_sec", "peak_gpu_mb"
+  exp2b_fedstvit_stageprotected_ucf101.py:575:        ])
+  exp2b_fedstvit_stageprotected_ucf101.py:576:
+  exp2b_fedstvit_stageprotected_ucf101.py:743:            omegas
+  exp2b_fedstvit_stageprotected_ucf101.py:744:        )
+  exp2b_fedstvit_stageprotected_ucf101.py:745:
+  exp2b_fedstvit_stageprotected_ucf101.py:746:        val_metrics = evaluate(
+  exp2b_fedstvit_stageprotected_ucf101.py:747:            global_model,
+> exp2b_fedstvit_stageprotected_ucf101.py:748:            val_loader,
+  exp2b_fedstvit_stageprotected_ucf101.py:749:            criterion,
+  exp2b_fedstvit_stageprotected_ucf101.py:750:            device
+  exp2b_fedstvit_stageprotected_ucf101.py:751:        )
+  exp2b_fedstvit_stageprotected_ucf101.py:752:
+  exp2b_fedstvit_stageprotected_ucf101.py:753:        selected_total_bytes = sum(
+  exp2b_fedstvit_stageprotected_ucf101.py:754:            rec["selected_bytes"]
+  exp2b_fedstvit_stageprotected_ucf101.py:755:            for rec in client_records
+  exp2b_fedstvit_stageprotected_ucf101.py:756:        )
+  exp2b_fedstvit_stageprotected_ucf101.py:757:
+  exp2b_fedstvit_stageprotected_ucf101.py:758:        uplink_mb_round = (
+  exp2b_fedstvit_stageprotected_ucf101.py:759:            selected_total_bytes / (1024 ** 2)
+  exp2b_fedstvit_stageprotected_ucf101.py:760:        )
+
+========== exp3_noniid_ucf101.py ==========
+  exp3_noniid_ucf101.py:245:
+  exp3_noniid_ucf101.py:246:    criterion = nn.CrossEntropyLoss(
+  exp3_noniid_ucf101.py:247:        label_smoothing=0.1
+  exp3_noniid_ucf101.py:248:    )
+  exp3_noniid_ucf101.py:249:
+> exp3_noniid_ucf101.py:250:    val_loader = DataLoader(
+  exp3_noniid_ucf101.py:251:        val_dataset,
+  exp3_noniid_ucf101.py:252:        batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:253:        shuffle=False,
+  exp3_noniid_ucf101.py:254:        num_workers=args.workers,
+  exp3_noniid_ucf101.py:255:        pin_memory=(device.type == "cuda"),
+  exp3_noniid_ucf101.py:256:    )
+  exp3_noniid_ucf101.py:257:
+  exp3_noniid_ucf101.py:258:    groups = base.build_group_map(model)
+  exp3_noniid_ucf101.py:259:    costs = base.group_costs_bytes(
+  exp3_noniid_ucf101.py:260:        model,
+  exp3_noniid_ucf101.py:261:        groups,
+  exp3_noniid_ucf101.py:262:    )
+  exp3_noniid_ucf101.py:263:
+> exp3_noniid_ucf101.py:264:    full_param_mb = (
+  exp3_noniid_ucf101.py:265:        sum(costs.values()) / (1024 ** 2)
+  exp3_noniid_ucf101.py:266:    )
+  exp3_noniid_ucf101.py:267:
+  exp3_noniid_ucf101.py:268:    uplink_ref = (
+> exp3_noniid_ucf101.py:269:        full_param_mb * args.clients
+  exp3_noniid_ucf101.py:270:    )
+  exp3_noniid_ucf101.py:271:
+  exp3_noniid_ucf101.py:272:    metrics_path = (
+  exp3_noniid_ucf101.py:273:        output_dir / "round_metrics.csv"
+  exp3_noniid_ucf101.py:274:    )
+  exp3_noniid_ucf101.py:275:
+  exp3_noniid_ucf101.py:276:    with open(
+  exp3_noniid_ucf101.py:277:        metrics_path,
+  exp3_noniid_ucf101.py:278:        "w",
+  exp3_noniid_ucf101.py:279:        newline="",
+  exp3_noniid_ucf101.py:280:        encoding="utf-8",
+  exp3_noniid_ucf101.py:281:    ) as f:
+  exp3_noniid_ucf101.py:377:            client_sizes,
+  exp3_noniid_ucf101.py:378:        )
+  exp3_noniid_ucf101.py:379:
+  exp3_noniid_ucf101.py:380:        val = base.evaluate(
+  exp3_noniid_ucf101.py:381:            model,
+> exp3_noniid_ucf101.py:382:            val_loader,
+  exp3_noniid_ucf101.py:383:            criterion,
+  exp3_noniid_ucf101.py:384:            device,
+  exp3_noniid_ucf101.py:385:        )
+  exp3_noniid_ucf101.py:386:
+  exp3_noniid_ucf101.py:387:        cumulative += uplink_ref
+  exp3_noniid_ucf101.py:388:        round_sec = (
+  exp3_noniid_ucf101.py:389:            time.time() - round_start
+  exp3_noniid_ucf101.py:390:        )
+  exp3_noniid_ucf101.py:391:
+  exp3_noniid_ucf101.py:392:        peak_gpu_mb = (
+  exp3_noniid_ucf101.py:393:            torch.cuda.max_memory_allocated()
+  exp3_noniid_ucf101.py:394:            / (1024 ** 2)
+  exp3_noniid_ucf101.py:495:
+  exp3_noniid_ucf101.py:496:    criterion = nn.CrossEntropyLoss(
+  exp3_noniid_ucf101.py:497:        label_smoothing=0.1
+  exp3_noniid_ucf101.py:498:    )
+  exp3_noniid_ucf101.py:499:
+> exp3_noniid_ucf101.py:500:    val_loader = DataLoader(
+  exp3_noniid_ucf101.py:501:        val_dataset,
+  exp3_noniid_ucf101.py:502:        batch_size=args.batch_size,
+  exp3_noniid_ucf101.py:503:        shuffle=False,
+  exp3_noniid_ucf101.py:504:        num_workers=args.workers,
+  exp3_noniid_ucf101.py:505:        pin_memory=(device.type == "cuda"),
+  exp3_noniid_ucf101.py:506:    )
+  exp3_noniid_ucf101.py:507:
+  exp3_noniid_ucf101.py:508:    groups = base.build_group_map(model)
+  exp3_noniid_ucf101.py:509:    costs = base.group_costs_bytes(
+  exp3_noniid_ucf101.py:510:        model,
+  exp3_noniid_ucf101.py:511:        groups,
+  exp3_noniid_ucf101.py:512:    )
+  exp3_noniid_ucf101.py:513:
+  exp3_noniid_ucf101.py:514:    full_param_bytes = sum(
+  exp3_noniid_ucf101.py:515:        costs.values()
+  exp3_noniid_ucf101.py:516:    )
+  exp3_noniid_ucf101.py:517:
+> exp3_noniid_ucf101.py:518:    full_param_mb = (
+  exp3_noniid_ucf101.py:519:        full_param_bytes
+  exp3_noniid_ucf101.py:520:        / (1024 ** 2)
+  exp3_noniid_ucf101.py:521:    )
+  exp3_noniid_ucf101.py:522:
+  exp3_noniid_ucf101.py:523:    fedavg_uplink = (
+> exp3_noniid_ucf101.py:524:        full_param_mb * args.clients
+  exp3_noniid_ucf101.py:525:    )
+  exp3_noniid_ucf101.py:526:
+  exp3_noniid_ucf101.py:527:    metrics_path = (
+  exp3_noniid_ucf101.py:528:        output_dir / "round_metrics.csv"
+  exp3_noniid_ucf101.py:529:    )
+  exp3_noniid_ucf101.py:530:
+  exp3_noniid_ucf101.py:531:    selection_path = (
+  exp3_noniid_ucf101.py:532:        output_dir / "client_selection.csv"
+  exp3_noniid_ucf101.py:533:    )
+  exp3_noniid_ucf101.py:534:
+  exp3_noniid_ucf101.py:535:    with open(
+  exp3_noniid_ucf101.py:536:        metrics_path,
+  exp3_noniid_ucf101.py:783:            omegas,
+  exp3_noniid_ucf101.py:784:        )
+  exp3_noniid_ucf101.py:785:
+  exp3_noniid_ucf101.py:786:        val = base.evaluate(
+  exp3_noniid_ucf101.py:787:            model,
+> exp3_noniid_ucf101.py:788:            val_loader,
+  exp3_noniid_ucf101.py:789:            criterion,
+  exp3_noniid_ucf101.py:790:            device,
+  exp3_noniid_ucf101.py:791:        )
+  exp3_noniid_ucf101.py:792:
+  exp3_noniid_ucf101.py:793:        uplink_mb = (
+  exp3_noniid_ucf101.py:794:            sum(
+  exp3_noniid_ucf101.py:795:                rec["selected_bytes"]
+  exp3_noniid_ucf101.py:796:                for rec in client_records
+  exp3_noniid_ucf101.py:797:            )
+  exp3_noniid_ucf101.py:798:            / (1024 ** 2)
+  exp3_noniid_ucf101.py:799:        )
+  exp3_noniid_ucf101.py:800:
+
+
