@@ -1,0 +1,11 @@
+{
+  "dataset": "HMDB51",
+  "official_split": 1,
+  "seed": 42,
+  "classes": 51,
+  "train": 3060,
+  "validation": 510,
+  "test": 1530,
+  "missing_files": 0,
+  "video_overlap": 0
+}

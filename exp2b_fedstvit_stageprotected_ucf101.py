@@ -1,4 +1,4 @@
-import argparse
+﻿import argparse
 import csv
 import json
 import math
@@ -25,7 +25,7 @@ def seed_everything(seed=42):
 
 def decode_video_pyav(path: Path) -> torch.Tensor:
     frames = []
-    container = av.open(str(path))
+    container = av.open(str(path), metadata_errors="replace")
     try:
         for frame in container.decode(video=0):
             frames.append(frame.to_ndarray(format="rgb24"))

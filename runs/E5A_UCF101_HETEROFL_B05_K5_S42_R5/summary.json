@@ -1,0 +1,19 @@
+{
+  "method": "HeteroFL-Swin3D",
+  "beta": 0.5,
+  "best_top1": 68.52886405959032,
+  "final_top1": 68.52886405959032,
+  "uplink_mb_per_round": 226.61295700073242,
+  "cumulative_uplink_mb": 1133.064785003662,
+  "cumulative_downlink_mib": 1133.064785003662,
+  "cumulative_total_mib": 2266.129570007324,
+  "total_reduction_pct": 57.45851379499365,
+  "runtime_sec": 19613.69315814972,
+  "levels": [
+    1,
+    1,
+    2,
+    2,
+    3
+  ]
+}

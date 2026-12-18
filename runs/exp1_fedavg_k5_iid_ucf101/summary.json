@@ -1,0 +1,31 @@
+{
+  "experiment": "Exp-1 FedAvg Video Swin-T UCF101",
+  "partition": "IID",
+  "clients": 5,
+  "rounds": 5,
+  "local_epochs": 1,
+  "best_top1": 94.15807560137458,
+  "model_payload_mb": 120.60575485229492,
+  "uplink_mb_per_round": 603.0287742614746,
+  "total_comm_mb_per_round": 1206.0575485229492,
+  "cumulative_uplink_mb": 3015.143871307373,
+  "cumulative_total_comm_mb": 6030.287742614746,
+  "total_runtime_sec": 63762.4152700901,
+  "gpu": "NVIDIA GeForce GTX 1070 Ti",
+  "config": {
+    "root": "C:\\Users\\abc\\ST-EdgeViT\\datasets\\UCF101",
+    "splits": "C:\\Users\\abc\\FedST-ViT\\splits\\ucfTrainTestlist",
+    "split": 1,
+    "clients": 5,
+    "rounds": 5,
+    "local_epochs": 1,
+    "batch_size": 2,
+    "num_frames": 16,
+    "workers": 0,
+    "lr": 0.0001,
+    "weight_decay": 0.05,
+    "seed": 42,
+    "output": "runs/exp1_fedavg_k5_iid_ucf101",
+    "smoke": false
+  }
+}

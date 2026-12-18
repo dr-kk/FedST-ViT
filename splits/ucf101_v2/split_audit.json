@@ -1,0 +1,9 @@
+{
+  "split_seed": 42,
+  "train_samples": 8463,
+  "validation_samples": 1074,
+  "test_samples": 3783,
+  "train_classes": 101,
+  "validation_classes": 101,
+  "group_overlap": 0
+}

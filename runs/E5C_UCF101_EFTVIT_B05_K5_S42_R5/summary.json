@@ -1,0 +1,16 @@
+{
+  "method": "EFTViT-Swin3D-Adapted",
+  "beta": 0.5,
+  "best_top1": 13.445065176908752,
+  "final_top1": 13.109869646182494,
+  "final_top5": 36.62942271880819,
+  "cumulative_uplink_mb": 46948.28094482422,
+  "cumulative_downlink_mb": 2544.889545440674,
+  "total_communication_mb": 49493.17049026489,
+  "runtime_seconds": 37076.4304825,
+  "mask_ratio": 0.75,
+  "feature_dtype": "float16",
+  "physical_token_removal": false,
+  "exact_reproduction": false,
+  "evaluation": "mean_personalized_global_validation"
+}

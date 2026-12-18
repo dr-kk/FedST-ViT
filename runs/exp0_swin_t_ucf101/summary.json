@@ -1,0 +1,26 @@
+{
+  "experiment": "Exp-0 Video Swin-T UCF101",
+  "best_top1": 92.17552207242929,
+  "total_time_sec": 26990.637629270554,
+  "total_parameters": 27928139,
+  "trainable_parameters": 27928139,
+  "parameters_m": 27.928139,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce GTX 1070 Ti",
+  "pytorch": "2.12.1+cu126",
+  "cuda_runtime": "12.6",
+  "config": {
+    "root": "C:\\Users\\abc\\ST-EdgeViT\\datasets\\UCF101",
+    "splits": "C:\\Users\\abc\\FedST-ViT\\splits\\ucfTrainTestlist",
+    "split": 1,
+    "epochs": 5,
+    "batch_size": 2,
+    "num_frames": 16,
+    "workers": 2,
+    "lr": 0.0001,
+    "weight_decay": 0.05,
+    "seed": 42,
+    "output": "runs/exp0_swin_t_ucf101",
+    "smoke": false
+  }
+}

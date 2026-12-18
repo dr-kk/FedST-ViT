@@ -1,0 +1,4 @@
+client,samples,active_classes,normalized_entropy,top_class,top_class_samples
+1,3478,94,0.9131059902736279,5,108
+2,2366,94,0.8687052765009842,62,107
+3,3693,101,0.9213834718002198,64,104

@@ -1,0 +1,30 @@
+{
+  "variant": "stu",
+  "beta": 0.5,
+  "best_top1": 93.52365847211207,
+  "cumulative_uplink_mb": 1593.550205230713,
+  "fedavg_ref_mb_per_round": 532.6869773864746,
+  "config": {
+    "root": "C:\\Users\\abc\\ST-EdgeViT\\datasets\\UCF101",
+    "splits": "C:\\Users\\abc\\FedST-ViT\\splits\\ucfTrainTestlist",
+    "variant": "stu",
+    "beta": 0.5,
+    "clients": 5,
+    "rounds": 5,
+    "local_epochs": 1,
+    "batch_size": 2,
+    "num_frames": 16,
+    "workers": 2,
+    "lr": 0.0001,
+    "weight_decay": 0.05,
+    "seed": 42,
+    "alpha": 0.5,
+    "fixed_gamma": 0.6,
+    "eta_b": 0.35,
+    "eta_q": 0.45,
+    "eta_h": 0.2,
+    "gamma_min": 0.25,
+    "gamma_max": 0.65,
+    "output": "runs/exp4_stu_beta05"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "method": "FedNova",
+  "beta": 0.5,
+  "best_top1": 95.06517690875233,
+  "uplink_mb_per_round": 532.6870155334473,
+  "cumulative_uplink_mb": 2663.4350776672363,
+  "cumulative_downlink_mib": 2663.434886932373,
+  "cumulative_total_mib": 5326.869964599609,
+  "total_reduction_pct": -3.580618090914811e-06,
+  "runtime_sec": 28619.359206676483
+}

@@ -1,0 +1,1310 @@
+from haa_v2 import aggregation_weights
+from acb_v2 import bandwidth_profiles, adaptive_budget
+from selector_v2 import select_groups_v2, minimum_budget_bytes
+from stu_v2 import estimate_block_responses, compute_block_utilities
+from dataset_ucf101_v2 import UCF101DatasetV2
+import argparse
+import csv
+import json
+import random
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, Subset
+from torchvision.models.video import swin3d_t, Swin3D_T_Weights
+
+import exp2b_fedstvit_stageprotected_ucf101 as base
+
+
+def seed_everything(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def get_labels(dataset):
+    if isinstance(dataset, Subset):
+        base_ds = dataset.dataset
+        return [base_ds.samples[i][1] for i in dataset.indices]
+    return [sample[1] for sample in dataset.samples]
+
+
+def dirichlet_partition(
+    dataset,
+    num_clients,
+    beta,
+    seed=42,
+    min_client_samples=100,
+    max_tries=200,
+):
+    """
+    Label-skew Dirichlet partition.
+
+    For each class c:
+        p_c ~ Dir(beta)
+    and class samples are allocated according to p_c.
+
+    Retries until every client has at least min_client_samples.
+    """
+    labels = np.asarray(get_labels(dataset))
+    rng = np.random.default_rng(seed)
+
+    classes = np.unique(labels)
+
+    for attempt in range(max_tries):
+        client_indices = [[] for _ in range(num_clients)]
+
+        for cls in classes:
+            cls_idx = np.where(labels == cls)[0]
+            rng.shuffle(cls_idx)
+
+            proportions = rng.dirichlet(
+                np.repeat(beta, num_clients)
+            )
+
+            # Convert probabilities to integer split points.
+            split_points = (
+                np.cumsum(proportions)[:-1] * len(cls_idx)
+            ).astype(int)
+
+            chunks = np.split(cls_idx, split_points)
+
+            for k, chunk in enumerate(chunks):
+                client_indices[k].extend(chunk.tolist())
+
+        sizes = [len(v) for v in client_indices]
+
+        if min(sizes) >= min_client_samples:
+            for k in range(num_clients):
+                rng.shuffle(client_indices[k])
+
+            return {
+                k: client_indices[k]
+                for k in range(num_clients)
+            }
+
+    raise RuntimeError(
+        f"Could not create Dirichlet partition with "
+        f"min_client_samples={min_client_samples} after {max_tries} attempts."
+    )
+
+
+def normalized_label_entropy(dataset, indices, num_classes=101):
+    labels = np.asarray(get_labels(dataset))
+    local = labels[np.asarray(indices, dtype=int)]
+
+    counts = np.bincount(
+        local,
+        minlength=num_classes,
+    ).astype(np.float64)
+
+    p = counts / max(counts.sum(), 1.0)
+    p = p[p > 0]
+
+    entropy = -np.sum(p * np.log(p))
+
+    return float(
+        entropy / np.log(num_classes)
+    )
+
+
+def active_class_count(dataset, indices):
+    labels = np.asarray(get_labels(dataset))
+    return int(
+        np.unique(
+            labels[np.asarray(indices, dtype=int)]
+        ).size
+    )
+
+
+def restore_global_parameters(model, global_params):
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            p.copy_(
+                global_params[name].to(
+                    p.device,
+                    dtype=p.dtype,
+                )
+            )
+
+
+def clone_local_parameters(model):
+    return {
+        name: p.detach().cpu().clone()
+        for name, p in model.named_parameters()
+    }
+
+
+def fedavg_parameter_aggregate(
+    global_model,
+    client_params,
+    client_sizes,
+):
+    """
+    Sample-count weighted FedAvg over trainable parameters.
+    Video Swin has no BatchNorm running-statistics dependency,
+    so parameter-only aggregation is appropriate here and
+    matches the communication accounting definition.
+    """
+    total = float(sum(client_sizes))
+    named_global = dict(global_model.named_parameters())
+
+    with torch.no_grad():
+        for name, p in named_global.items():
+            acc = torch.zeros_like(
+                client_params[0][name],
+                dtype=torch.float32,
+                device="cpu",
+            )
+
+            for params, n_k in zip(
+                client_params,
+                client_sizes,
+            ):
+                acc.add_(
+                    params[name].float(),
+                    alpha=n_k / total,
+                )
+
+            p.copy_(
+                acc.to(
+                    p.device,
+                    dtype=p.dtype,
+                )
+            )
+
+
+def save_partition_report(
+    path,
+    dataset,
+    partitions,
+    num_classes=101,
+):
+    labels = np.asarray(get_labels(dataset))
+
+    with open(
+        path,
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as f:
+        writer = csv.writer(f)
+
+        writer.writerow([
+            "client",
+            "samples",
+            "active_classes",
+            "normalized_entropy",
+            "top_class",
+            "top_class_samples",
+        ])
+
+        for k, indices in partitions.items():
+            local = labels[
+                np.asarray(indices, dtype=int)
+            ]
+
+            counts = np.bincount(
+                local,
+                minlength=num_classes,
+            )
+
+            top_class = int(np.argmax(counts))
+            top_count = int(counts[top_class])
+
+            writer.writerow([
+                k + 1,
+                len(indices),
+                int(np.count_nonzero(counts)),
+                normalized_label_entropy(
+                    dataset,
+                    indices,
+                    num_classes,
+                ),
+                top_class,
+                top_count,
+            ])
+
+
+def run_fedavg(
+    args,
+    train_dataset,
+    val_dataset,
+    partitions,
+    output_dir,
+    device,
+):
+    weights = Swin3D_T_Weights.DEFAULT
+
+    model = swin3d_t(weights=weights)
+    model.head = nn.Linear(
+        model.head.in_features,
+        101,
+    )
+    model = model.to(device)
+
+    criterion = nn.CrossEntropyLoss(
+        label_smoothing=0.1
+    )
+
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=args.batch_size,
+        shuffle=False,
+        num_workers=args.workers,
+        pin_memory=(device.type == "cuda"),
+    )
+
+    groups = base.build_group_map(model)
+    costs = base.group_costs_bytes(
+        model,
+        groups,
+    )
+
+    full_param_mb = (
+        sum(costs.values()) / (1024 ** 2)
+    )
+
+    uplink_ref = (
+        full_param_mb * args.clients
+    )
+
+    metrics_path = (
+        output_dir / "round_metrics.csv"
+    )
+
+    with open(
+        metrics_path,
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as f:
+        csv.writer(f).writerow([
+            "round",
+            "mean_client_loss",
+            "val_loss",
+            "top1",
+            "top5",
+            "uplink_mb_round",
+            "cumulative_uplink_mb",
+            "round_sec",
+            "peak_gpu_mb",
+        ])
+
+    cumulative = 0.0
+    best_top1 = -1.0
+    start_all = time.time()
+
+    for r in range(1, args.rounds + 1):
+        print("")
+        print("=" * 88)
+        print(
+            f"FedAvg Non-IID Round "
+            f"{r}/{args.rounds}"
+        )
+        print("=" * 88)
+
+        round_start = time.time()
+
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats()
+
+        global_params = (
+            base.clone_named_parameters(model)
+        )
+
+        client_params = []
+        client_sizes = []
+        client_losses = []
+
+        for k in range(args.clients):
+            indices = partitions[k]
+
+            client_ds = Subset(
+                train_dataset,
+                indices,
+            )
+
+            loader = DataLoader(
+                client_ds,
+                batch_size=args.batch_size,
+                shuffle=True,
+                num_workers=args.workers,
+                pin_memory=(device.type == "cuda"),
+            )
+
+            restore_global_parameters(
+                model,
+                global_params,
+            )
+
+            t0 = time.time()
+
+            loss = base.train_client(
+                model,
+                loader,
+                criterion,
+                device,
+                args.local_epochs,
+                args.lr,
+                args.weight_decay,
+            )
+
+            sec = time.time() - t0
+
+            client_params.append(
+                clone_local_parameters(model)
+            )
+            client_sizes.append(
+                len(client_ds)
+            )
+            client_losses.append(
+                loss
+            )
+
+            print(
+                f"Client {k+1}/{args.clients} "
+                f"| samples={len(client_ds)} "
+                f"| H={normalized_label_entropy(train_dataset, indices):.3f} "
+                f"| classes={active_class_count(train_dataset, indices)} "
+                f"| loss={loss:.4f} "
+                f"| time={sec:.1f}s"
+            )
+
+        fedavg_parameter_aggregate(
+            model,
+            client_params,
+            client_sizes,
+        )
+
+        val = base.evaluate(
+            model,
+            val_loader,
+            criterion,
+            device,
+        )
+
+        cumulative += uplink_ref
+        round_sec = (
+            time.time() - round_start
+        )
+
+        peak_gpu_mb = (
+            torch.cuda.max_memory_allocated()
+            / (1024 ** 2)
+            if device.type == "cuda"
+            else 0.0
+        )
+
+        mean_loss = float(
+            np.mean(client_losses)
+        )
+
+        print("")
+        print("Round Results")
+        print("-" * 88)
+        print(
+            f"Mean client loss  : "
+            f"{mean_loss:.4f}"
+        )
+        print(
+            f"Validation Top-1  : "
+            f"{val['top1']:.2f} %"
+        )
+        print(
+            f"Validation Top-5  : "
+            f"{val['top5']:.2f} %"
+        )
+        print(
+            f"Uplink / round    : "
+            f"{uplink_ref:.2f} MB"
+        )
+        print(
+            f"Cumulative uplink : "
+            f"{cumulative:.2f} MB"
+        )
+
+        with open(
+            metrics_path,
+            "a",
+            newline="",
+            encoding="utf-8",
+        ) as f:
+            csv.writer(f).writerow([
+                r,
+                mean_loss,
+                val["loss"],
+                val["top1"],
+                val["top5"],
+                uplink_ref,
+                cumulative,
+                round_sec,
+                peak_gpu_mb,
+            ])
+
+        if val["top1"] > best_top1:
+            best_top1 = val["top1"]
+
+            torch.save(
+                {
+                    "round": r,
+                    "model_state_dict":
+                        model.state_dict(),
+                    "best_top1":
+                        best_top1,
+                    "beta":
+                        args.beta,
+                    "args":
+                        vars(args),
+                },
+                output_dir / "best.pt",
+            )
+
+    return {
+        "method":
+            "FedAvg",
+        "beta":
+            args.beta,
+        "best_top1":
+            best_top1,
+        "uplink_mb_per_round":
+            uplink_ref,
+        "cumulative_uplink_mb":
+            cumulative,
+        "runtime_sec":
+            time.time() - start_all,
+    }
+
+
+def run_fedst(
+    args,
+    train_dataset,
+    val_dataset,
+    partitions,
+    output_dir,
+    device,
+):
+    weights = Swin3D_T_Weights.DEFAULT
+
+    model = swin3d_t(weights=weights)
+    model.head = nn.Linear(
+        model.head.in_features,
+        101,
+    )
+    model = model.to(device)
+
+    criterion = nn.CrossEntropyLoss(
+        label_smoothing=0.1
+    )
+
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=args.batch_size,
+        shuffle=False,
+        num_workers=args.workers,
+        pin_memory=(device.type == "cuda"),
+    )
+
+    groups = base.build_group_map(model)
+    costs = base.group_costs_bytes(
+        model,
+        groups,
+    )
+
+    full_param_bytes = sum(
+        costs.values()
+    )
+
+    full_param_mb = (
+        full_param_bytes
+        / (1024 ** 2)
+    )
+
+    fedavg_uplink = (
+        full_param_mb * args.clients
+    )
+
+    metrics_path = (
+        output_dir / "round_metrics.csv"
+    )
+
+    selection_path = (
+        output_dir / "client_selection.csv"
+    )
+
+    with open(
+        metrics_path,
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as f:
+        csv.writer(f).writerow([
+            "round",
+            "mean_client_loss",
+            "val_loss",
+            "top1",
+            "top5",
+            "uplink_mb_round",
+            "fedavg_reference_mb",
+            "comm_reduction_pct",
+            "cumulative_uplink_mb",
+            "round_sec",
+            "peak_gpu_mb",
+        ])
+
+    with open(
+        selection_path,
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as f:
+        csv.writer(f).writerow([
+            "round",
+            "client",
+            "samples",
+            "heterogeneity_entropy",
+            "quality_raw",
+            "quality_norm",
+            "gamma",
+            "selected_mb",
+            "aggregation_weight",
+            "selected_groups",
+        ])
+
+    cumulative = 0.0
+    best_top1 = -1.0
+    start_all = time.time()
+
+    for r in range(1, args.rounds + 1):
+        print("")
+        print("=" * 88)
+        print(
+            f"FedST-ViT Non-IID Round "
+            f"{r}/{args.rounds}"
+        )
+        print("=" * 88)
+
+        round_start = time.time()
+
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats()
+
+        global_params = (
+            base.clone_named_parameters(model)
+        )
+
+        client_records = []
+
+        for k in range(args.clients):
+            indices = partitions[k]
+
+            client_ds = Subset(
+                train_dataset,
+                indices,
+            )
+
+            loader = DataLoader(
+                client_ds,
+                batch_size=args.batch_size,
+                shuffle=True,
+                num_workers=args.workers,
+                pin_memory=(device.type == "cuda"),
+            )
+
+            restore_global_parameters(
+                model,
+                global_params,
+            )
+
+            t0 = time.time()
+
+            loss = base.train_client(
+                model,
+                loader,
+                criterion,
+                device,
+                args.local_epochs,
+                args.lr,
+                args.weight_decay,
+            )
+
+            calibration_batch = next(
+                iter(loader)
+            )
+
+            block_responses = estimate_block_responses(
+                model,
+                calibration_batch,
+                device,
+                groups,
+            )
+
+            updates, utilities, magnitudes = compute_block_utilities(
+                model,
+                global_params,
+                groups,
+                block_responses,
+                args.alpha,
+            )
+
+            H = normalized_label_entropy(
+                train_dataset,
+                indices,
+                num_classes=101,
+            )
+
+            quality = float(
+                np.mean(
+                    list(
+                        utilities.values()
+                    )
+                )
+            )
+
+            sec = time.time() - t0
+
+            client_records.append({
+                "samples":
+                    len(client_ds),
+                "loss":
+                    loss,
+                "updates":
+                    updates,
+                "utilities":
+                    utilities,
+                "magnitudes":
+                    magnitudes,
+                "diversity":
+                    H,
+                "quality_raw":
+                    quality,
+            })
+
+            print(
+                f"Client {k+1}/{args.clients} "
+                f"| samples={len(client_ds)} "
+                f"| H={H:.3f} "
+                f"| classes={active_class_count(train_dataset, indices)} "
+                f"| Q={quality:.6e} "
+                f"| loss={loss:.4f} "
+                f"| time={sec:.1f}s"
+            )
+
+        q_norm = base.minmax_list([
+            rec["quality_raw"]
+            for rec in client_records
+        ])
+
+        bandwidth = bandwidth_profiles(
+            args.clients,
+            args.resource_mode,
+            args.seed,
+        )
+
+        for i, rec in enumerate(
+            client_records
+        ):
+            minimum = minimum_budget_bytes(costs)
+            floor = minimum / full_param_bytes
+
+            if args.fixed_gamma is not None:
+                gamma = args.fixed_gamma
+
+                if not floor <= gamma <= 1.0:
+                    raise ValueError("Fixed budget is infeasible")
+
+                budget = max(
+                    minimum,
+                    int(gamma * full_param_bytes),
+                )
+            else:
+                gamma, budget = adaptive_budget(
+                    bandwidth[i],
+                    q_norm[i],
+                    rec["diversity"],
+                    args.eta_b,
+                    args.eta_q,
+                    args.eta_h,
+                    args.gamma_min,
+                    args.gamma_max,
+                    minimum,
+                    full_param_bytes,
+                )
+
+            rec["bandwidth"] = bandwidth[i]
+
+            scores = (
+                rec["magnitudes"]
+                if args.selection == "magnitude"
+                else rec["utilities"]
+            )
+
+            selected, selected_bytes = select_groups_v2(
+                scores,
+                costs,
+                budget,
+                mode=args.selection,
+                seed=args.seed + 1009 * r + i,
+            )
+
+            assert selected_bytes <= budget
+
+            rec["budget_bytes"] = budget
+            rec["budget_utilization"] = selected_bytes / budget
+
+            rec["quality_norm"] = (
+                q_norm[i]
+            )
+            rec["gamma"] = gamma
+            rec["selected_groups"] = (
+                selected
+            )
+            rec["selected_bytes"] = (
+                selected_bytes
+            )
+            rec["mean_selected_utility"] = float(
+                np.mean([
+                    rec["utilities"][g]
+                    for g in selected
+                ])
+            )
+
+        omegas = aggregation_weights(
+            client_records,
+            mode=args.aggregation,
+            lambda_q=args.lambda_q,
+            lambda_h=args.lambda_h,
+        )
+
+        restore_global_parameters(
+            model,
+            global_params,
+        )
+
+        base.apply_sparse_aggregation(
+            model,
+            client_records,
+            omegas,
+        )
+
+        val = base.evaluate(
+            model,
+            val_loader,
+            criterion,
+            device,
+        )
+
+        uplink_mb = (
+            sum(
+                rec["selected_bytes"]
+                for rec in client_records
+            )
+            / (1024 ** 2)
+        )
+
+        reduction = (
+            100.0
+            * (
+                1.0
+                - uplink_mb
+                / fedavg_uplink
+            )
+        )
+
+        cumulative += uplink_mb
+        round_sec = (
+            time.time() - round_start
+        )
+
+        peak_gpu_mb = (
+            torch.cuda.max_memory_allocated()
+            / (1024 ** 2)
+            if device.type == "cuda"
+            else 0.0
+        )
+
+        mean_loss = float(
+            np.mean([
+                rec["loss"]
+                for rec in client_records
+            ])
+        )
+
+        print("")
+        print("Round Results")
+        print("-" * 88)
+        print(
+            f"Mean client loss   : "
+            f"{mean_loss:.4f}"
+        )
+        print(
+            f"Validation Top-1   : "
+            f"{val['top1']:.2f} %"
+        )
+        print(
+            f"Validation Top-5   : "
+            f"{val['top5']:.2f} %"
+        )
+        print(
+            f"FedST uplink       : "
+            f"{uplink_mb:.2f} MB"
+        )
+        print(
+            f"FedAvg reference   : "
+            f"{fedavg_uplink:.2f} MB"
+        )
+        print(
+            f"Comm. reduction    : "
+            f"{reduction:.2f} %"
+        )
+        print(
+            f"Cumulative uplink  : "
+            f"{cumulative:.2f} MB"
+        )
+
+        for i, rec in enumerate(
+            client_records
+        ):
+            print(
+                f"  C{i+1}: "
+                f"H={rec['diversity']:.3f}, "
+                f"gamma={rec['gamma']:.3f}, "
+                f"selected={rec['selected_bytes']/(1024**2):.2f} MB, "
+                f"omega={omegas[i]:.3f}"
+            )
+
+        with open(
+            metrics_path,
+            "a",
+            newline="",
+            encoding="utf-8",
+        ) as f:
+            csv.writer(f).writerow([
+                r,
+                mean_loss,
+                val["loss"],
+                val["top1"],
+                val["top5"],
+                uplink_mb,
+                fedavg_uplink,
+                reduction,
+                cumulative,
+                round_sec,
+                peak_gpu_mb,
+            ])
+
+        with open(
+            selection_path,
+            "a",
+            newline="",
+            encoding="utf-8",
+        ) as f:
+            writer = csv.writer(f)
+
+            for i, rec in enumerate(
+                client_records
+            ):
+                writer.writerow([
+                    r,
+                    i + 1,
+                    rec["samples"],
+                    rec["diversity"],
+                    rec["quality_raw"],
+                    rec["quality_norm"],
+                    rec["gamma"],
+                    rec["selected_bytes"]
+                    / (1024 ** 2),
+                    omegas[i],
+                    ";".join(
+                        rec["selected_groups"]
+                    ),
+                ])
+
+        if val["top1"] > best_top1:
+            best_top1 = val["top1"]
+
+            torch.save(
+                {
+                    "round":
+                        r,
+                    "model_state_dict":
+                        model.state_dict(),
+                    "best_top1":
+                        best_top1,
+                    "beta":
+                        args.beta,
+                    "args":
+                        vars(args),
+                },
+                output_dir / "best.pt",
+            )
+
+        del client_records
+
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    return {
+        "method":
+            "FedST-ViT",
+        "beta":
+            args.beta,
+        "best_top1":
+            best_top1,
+        "fedavg_reference_mb_per_round":
+            fedavg_uplink,
+        "cumulative_uplink_mb":
+            cumulative,
+        "runtime_sec":
+            time.time() - start_all,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=(
+            "Exp-3: Non-IID UCF101 comparison "
+            "for FedAvg and FedST-ViT"
+        )
+    )
+
+    parser.add_argument(
+        "--root",
+        required=True,
+    )
+
+    parser.add_argument(
+        "--splits",
+        required=True,
+    )
+
+    parser.add_argument(
+        "--method",
+        choices=[
+            "fedavg",
+            "fedst",
+        ],
+        required=True,
+    )
+
+    parser.add_argument(
+        "--beta",
+        type=float,
+        default=0.1,
+    )
+
+    parser.add_argument(
+        "--clients",
+        type=int,
+        default=5,
+    )
+
+    parser.add_argument(
+        "--rounds",
+        type=int,
+        default=5,
+    )
+
+    parser.add_argument(
+        "--local-epochs",
+        type=int,
+        default=1,
+    )
+
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=2,
+    )
+
+    parser.add_argument(
+        "--num-frames",
+        type=int,
+        default=16,
+    )
+
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=2,
+    )
+
+    parser.add_argument(
+        "--lr",
+        type=float,
+        default=1e-4,
+    )
+
+    parser.add_argument(
+        "--weight-decay",
+        type=float,
+        default=0.05,
+    )
+
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+    )
+
+    parser.add_argument(
+        "--alpha",
+        type=float,
+        default=0.5,
+    )
+
+    parser.add_argument(
+        "--eta-b",
+        type=float,
+        default=0.35,
+    )
+
+    parser.add_argument(
+        "--eta-q",
+        type=float,
+        default=0.45,
+    )
+
+    parser.add_argument(
+        "--eta-h",
+        type=float,
+        default=0.20,
+    )
+
+    parser.add_argument(
+        "--gamma-min",
+        type=float,
+        default=0.35,
+    )
+
+    parser.add_argument(
+        "--gamma-max",
+        type=float,
+        default=0.65,
+    )
+
+    parser.add_argument(
+        "--output",
+        default=None,
+    )
+
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "--selection",
+        choices=["stu", "magnitude", "random"],
+        default="stu",
+    )
+
+    parser.add_argument(
+        "--fixed-gamma",
+        type=float,
+        default=None,
+    )
+
+    parser.add_argument(
+        "--resource-mode",
+        choices=["homogeneous", "heterogeneous"],
+        default="heterogeneous",
+    )
+
+    parser.add_argument(
+        "--aggregation",
+        choices=["sample", "haa"],
+        default="haa",
+    )
+
+    parser.add_argument(
+        "--lambda-q",
+        type=float,
+        default=0.5,
+    )
+
+    parser.add_argument(
+        "--lambda-h",
+        type=float,
+        default=0.5,
+    )
+
+    args = parser.parse_args()
+
+    seed_everything(args.seed)
+
+    device = torch.device(
+        "cuda"
+        if torch.cuda.is_available()
+        else "cpu"
+    )
+
+    weights = Swin3D_T_Weights.DEFAULT
+    transform = weights.transforms()
+
+    train_dataset = UCF101DatasetV2(
+        args.root,
+        args.splits,
+        mode="train",
+        split=1,
+        num_frames=args.num_frames,
+        transform=transform,
+    )
+
+    val_dataset = UCF101DatasetV2(
+        args.root,
+        args.splits,
+        mode="val",
+        split=1,
+        num_frames=args.num_frames,
+        transform=transform,
+    )
+
+    print(f"Training samples: {len(train_dataset)}")
+    print(f"Validation samples: {len(val_dataset)}")
+    print("Official test set excluded from training")
+
+    if args.smoke:
+        train_dataset = Subset(
+            train_dataset,
+            range(
+                min(
+                    250,
+                    len(train_dataset),
+                )
+            ),
+        )
+
+        val_dataset = Subset(
+            val_dataset,
+            range(
+                min(
+                    50,
+                    len(val_dataset),
+                )
+            ),
+        )
+
+        args.rounds = 1
+
+    partitions = dirichlet_partition(
+        train_dataset,
+        args.clients,
+        args.beta,
+        args.seed,
+        min_client_samples=(
+            10
+            if args.smoke
+            else 100
+        ),
+    )
+
+    if args.output is None:
+        args.output = (
+            f"runs/exp3_v6_{args.method}_"
+            f"beta{args.beta}_k{args.clients}_ucf101"
+        )
+
+    output_dir = Path(args.output)
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    save_partition_report(
+        output_dir
+        / "partition_summary.csv",
+        train_dataset,
+        partitions,
+    )
+
+    print("=" * 88)
+    print("Exp-3: Non-IID UCF101")
+    print("=" * 88)
+    print(
+        f"Method       : {args.method}"
+    )
+    print(
+        f"Dirichlet beta: {args.beta}"
+    )
+    print(
+        f"Clients      : {args.clients}"
+    )
+    print(
+        f"Rounds       : {args.rounds}"
+    )
+    print(
+        f"GPU          : "
+        f"{torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'}"
+    )
+    print("=" * 88)
+
+    print("")
+    print("Partition summary:")
+
+    for k in range(
+        args.clients
+    ):
+        print(
+            f"  Client {k+1}: "
+            f"samples={len(partitions[k])}, "
+            f"classes={active_class_count(train_dataset, partitions[k])}, "
+            f"H={normalized_label_entropy(train_dataset, partitions[k]):.3f}"
+        )
+
+    if args.method == "fedavg":
+        summary = run_fedavg(
+            args,
+            train_dataset,
+            val_dataset,
+            partitions,
+            output_dir,
+            device,
+        )
+    else:
+        summary = run_fedst(
+            args,
+            train_dataset,
+            val_dataset,
+            partitions,
+            output_dir,
+            device,
+        )
+
+    with open(
+        output_dir / "summary.json",
+        "w",
+        encoding="utf-8",
+    ) as f:
+        json.dump(
+            summary,
+            f,
+            indent=2,
+        )
+
+    print("")
+    print("=" * 88)
+    print("EXP-3 COMPLETED")
+    print("=" * 88)
+    print(
+        f"Method   : {summary['method']}"
+    )
+    print(
+        f"Beta     : {summary['beta']}"
+    )
+    print(
+        f"Best Top-1: {summary['best_top1']:.2f} %"
+    )
+    print(
+        f"Output   : {output_dir.resolve()}"
+    )
+    print("=" * 88)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+{
+  "method": "FedAvg",
+  "beta": 0.5,
+  "best_top1": 92.46629659000793,
+  "uplink_mb_per_round": 532.6869773864746,
+  "cumulative_uplink_mb": 2663.434886932373,
+  "runtime_sec": 41989.98235988617
+}

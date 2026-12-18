@@ -1,0 +1,2 @@
+round,mean_client_loss,val_loss,top1,top5,uplink_mb_round,fedavg_uplink_mb_round,comm_reduction_pct,cumulative_uplink_mb,round_sec,peak_gpu_mb
+1,2.7261180734634403,1.99039426445961,100.0,100.0,244.46004104614258,532.6869773864746,54.108125142172916,244.46004104614258,64.49495792388916,1713.853515625
