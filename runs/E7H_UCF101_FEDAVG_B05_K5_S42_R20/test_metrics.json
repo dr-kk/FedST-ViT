@@ -1,0 +1,12 @@
+{
+  "method": "fedavg",
+  "seed": 42,
+  "beta": 0.5,
+  "selected_round": 5,
+  "validation_top1": 93.10986964618249,
+  "test_samples": 3783,
+  "test_top1": 92.62490087232355,
+  "test_top5": 99.36558287073751,
+  "test_loss": 1.0319327347624594,
+  "checkpoint": "runs\\E7H_UCF101_FEDAVG_B05_K5_S42_R20\\best.pt"
+}
