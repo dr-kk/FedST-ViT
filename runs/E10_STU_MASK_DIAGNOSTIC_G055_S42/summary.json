@@ -1,0 +1,11 @@
+{
+  "method": "FedST-ViT",
+  "beta": 0.5,
+  "best_top1": 62.94227188081937,
+  "fedavg_reference_mb_per_round": 532.6869773864746,
+  "cumulative_uplink_mb": 292.4523162841797,
+  "cumulative_downlink_mib": 532.6869773864746,
+  "cumulative_total_mib": 825.1392936706543,
+  "total_reduction_pct": 22.54932740058333,
+  "runtime_sec": 5226.659754276276
+}
