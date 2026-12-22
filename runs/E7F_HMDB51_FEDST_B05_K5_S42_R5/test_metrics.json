@@ -1,0 +1,20 @@
+{
+  "dataset": "hmdb51",
+  "official_split": 1,
+  "method": "fedst",
+  "seed": 42,
+  "beta": 0.5,
+  "selected_round": 5,
+  "validation_top1": 72.54901960784314,
+  "test_samples": 1530,
+  "test_top1": 63.72549019607843,
+  "test_top5": 91.56862745098039,
+  "test_loss": 1.7778056955025867,
+  "test_manifest_sha256": "671abcc93c30d3bef25628d9899ab96752c62190e0ee41764330117d83951290",
+  "class_index_sha256": "bf584b660101d1ff7b7fce4231fdbc21810975edb35d227bcc8e33c19a3c8d00",
+  "checkpoint_sha256": "2439c13955a4f9440e38c4771d44727d311a519c51c2eee8d360eed818a7941b",
+  "checkpoint": "D:\\RnD\\FedST-ViT\\runs\\E7F_HMDB51_FEDST_B05_K5_S42_R5\\best.pt",
+  "torch_version": "2.12.1+cu126",
+  "device": "cuda",
+  "selection_metric": "best validation Top-1"
+}
