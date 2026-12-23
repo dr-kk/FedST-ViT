@@ -1,0 +1,1 @@
+round,mean_client_loss,val_loss,top1,top5,uplink_mb_round,fedavg_reference_mb,comm_reduction_pct,cumulative_uplink_mb,downlink_mib_round,total_mib_round,cumulative_downlink_mib,cumulative_total_mib,total_reduction_pct,round_sec,peak_gpu_mb
