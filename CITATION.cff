@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite this research software using the repository version you used."
+title: "FedST-ViT: Heterogeneity-Aware Federated Spatio-Temporal Transformers for Communication-Efficient Video Analytics"
+authors:
+  - family-names: Berwal
+    given-names: Krishan
+repository-code: "https://github.com/dr-kk/FedST-ViT"
+type: software

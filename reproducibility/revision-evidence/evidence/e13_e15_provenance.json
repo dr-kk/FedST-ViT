@@ -1,0 +1,86 @@
+{
+  "repository": "dr-kk/FedST-ViT",
+  "commit": "19787a4",
+  "files": [
+    {
+      "path": "runs/E13_STU_G045_B05_K5_S42_R5_COLAB/client_selection.csv",
+      "blob_sha": "c0c4c0d52fb9e2adbf6e19cf29b112b373150585"
+    },
+    {
+      "path": "runs/E13_STU_G045_B05_K5_S42_R5_COLAB/round_metrics.csv",
+      "blob_sha": "45b0a8aca060b227d24faeb7765e91454758b4ce"
+    },
+    {
+      "path": "runs/E13_STU_G045_B05_K5_S42_R5_COLAB/partition_summary.csv",
+      "blob_sha": "91bb1f247e840951c47c579ec452c156a77f816c"
+    },
+    {
+      "path": "runs/E13_STU_G045_B05_K5_S42_R5_COLAB/summary.json",
+      "blob_sha": "e3c8a2bf8b00dcc654cd52620a7d2aef06062e6d"
+    },
+    {
+      "path": "runs/E13_MAGNITUDE_G045_B05_K5_S42_R5_HYBRID_FINAL/client_selection.csv",
+      "blob_sha": "da48c1f6f9c44b38c35b11e65142141033647702"
+    },
+    {
+      "path": "runs/E13_MAGNITUDE_G045_B05_K5_S42_R5_HYBRID_FINAL/round_metrics.csv",
+      "blob_sha": "e1d19278a59acacf9e0367a69073176ebe96280a"
+    },
+    {
+      "path": "runs/E13_MAGNITUDE_G045_B05_K5_S42_R5_HYBRID_FINAL/partition_summary.csv",
+      "blob_sha": "91bb1f247e840951c47c579ec452c156a77f816c"
+    },
+    {
+      "path": "runs/E13_MAGNITUDE_G045_B05_K5_S42_R5_HYBRID_FINAL/summary.json",
+      "blob_sha": "0c9d6c2226c4c17f3dcc4be153ac965d140dda74"
+    },
+    {
+      "path": "runs/E13_RANDOM_G045_B05_K5_S42_R5_DESKTOP/client_selection.csv",
+      "blob_sha": "48911c4af40ccb0efcf3f0c1bd34d78b7654827e"
+    },
+    {
+      "path": "runs/E13_RANDOM_G045_B05_K5_S42_R5_DESKTOP/round_metrics.csv",
+      "blob_sha": "6b4391a59b4df0574a6b419260e363ed575cdb95"
+    },
+    {
+      "path": "runs/E13_RANDOM_G045_B05_K5_S42_R5_DESKTOP/partition_summary.csv",
+      "blob_sha": "91bb1f247e840951c47c579ec452c156a77f816c"
+    },
+    {
+      "path": "runs/E13_RANDOM_G045_B05_K5_S42_R5_DESKTOP/summary.json",
+      "blob_sha": "33a78140fb60a3aee445a60cbd98bfd2ee7e1953"
+    },
+    {
+      "path": "runs/E15A_HAA_QUALITY_ONLY_B01_G055_S42_R5_COLAB/client_selection.csv",
+      "blob_sha": "7ac7fa90e825ef772812d7a4ecdb3cf488c8a231"
+    },
+    {
+      "path": "runs/E15A_HAA_QUALITY_ONLY_B01_G055_S42_R5_COLAB/round_metrics.csv",
+      "blob_sha": "0922ecd69219938f8d1f315176460de3d8648824"
+    },
+    {
+      "path": "runs/E15A_HAA_QUALITY_ONLY_B01_G055_S42_R5_COLAB/partition_summary.csv",
+      "blob_sha": "1eda0a713c968beda6e734b0a31978ef1c8b2339"
+    },
+    {
+      "path": "runs/E15A_HAA_QUALITY_ONLY_B01_G055_S42_R5_COLAB/summary.json",
+      "blob_sha": "b60b5dcd2cc2e7d9ce806fc1dbe1072c84c2e8ef"
+    },
+    {
+      "path": "runs/E15B_HAA_DIVERSITY_ONLY_B01_G055_S42_R5_COLAB/client_selection.csv",
+      "blob_sha": "44ff8216e6d9dcd0473f3a371d32dcee233cde11"
+    },
+    {
+      "path": "runs/E15B_HAA_DIVERSITY_ONLY_B01_G055_S42_R5_COLAB/round_metrics.csv",
+      "blob_sha": "77ecdf83cb5ba68f4509c69c30b158b7e7b93868"
+    },
+    {
+      "path": "runs/E15B_HAA_DIVERSITY_ONLY_B01_G055_S42_R5_COLAB/partition_summary.csv",
+      "blob_sha": "1eda0a713c968beda6e734b0a31978ef1c8b2339"
+    },
+    {
+      "path": "runs/E15B_HAA_DIVERSITY_ONLY_B01_G055_S42_R5_COLAB/summary.json",
+      "blob_sha": "237e0dcc5d1cd80b89e9202404e09b3aff7b8a0d"
+    }
+  ]
+}

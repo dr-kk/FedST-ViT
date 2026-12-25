@@ -1,0 +1,128 @@
+{
+  "gpu": "NVIDIA GeForce GTX 1070 Ti",
+  "batch_size": 2,
+  "frames": 16,
+  "warmup_batches": 2,
+  "measured_batches": 10,
+  "synthetic_parameter_updates": true,
+  "summary": {
+    "forward_ms": {
+      "mean": 115.93039999861503,
+      "std": 0.6954965154266177,
+      "min": 115.15159999544267,
+      "max": 117.73659999016672
+    },
+    "calibration_ms": {
+      "mean": 129.06233000103384,
+      "std": 0.8087397850310141,
+      "min": 127.57500000589062,
+      "max": 129.8706000088714
+    },
+    "utility_ms": {
+      "mean": 36.9952099994407,
+      "std": 5.4833142260324825,
+      "min": 33.085599992773496,
+      "max": 48.07769999024458
+    },
+    "selection_ms": {
+      "mean": 0.549080001655966,
+      "std": 0.11186174909484654,
+      "min": 0.4231000057188794,
+      "max": 0.7594000053359196
+    },
+    "combined_overhead_ms": {
+      "mean": 166.6066200021305,
+      "std": 5.402207135766472,
+      "min": 161.26220001024194,
+      "max": 177.91070000384934
+    },
+    "peak_gpu_mib": {
+      "mean": 750.53515625,
+      "std": 0.0,
+      "min": 750.53515625,
+      "max": 750.53515625
+    }
+  },
+  "records": [
+    {
+      "forward_ms": 117.73659999016672,
+      "calibration_ms": 129.44259999494534,
+      "utility_ms": 34.439700000802986,
+      "selection_ms": 0.44469999556895345,
+      "combined_overhead_ms": 164.32699999131728,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.15159999544267,
+      "calibration_ms": 129.19150000379886,
+      "utility_ms": 48.07769999024458,
+      "selection_ms": 0.6415000098058954,
+      "combined_overhead_ms": 177.91070000384934,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.74369999289047,
+      "calibration_ms": 127.57500000589062,
+      "utility_ms": 33.115900005213916,
+      "selection_ms": 0.571299999137409,
+      "combined_overhead_ms": 161.26220001024194,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.29230000451207,
+      "calibration_ms": 127.58880000910722,
+      "utility_ms": 44.52119999041315,
+      "selection_ms": 0.7594000053359196,
+      "combined_overhead_ms": 172.8694000048563,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.93289999291301,
+      "calibration_ms": 129.8706000088714,
+      "utility_ms": 33.23650000675116,
+      "selection_ms": 0.5942999996477738,
+      "combined_overhead_ms": 163.70140001527034,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.84360001143068,
+      "calibration_ms": 129.54929999250453,
+      "utility_ms": 40.98260001046583,
+      "selection_ms": 0.43670000741258264,
+      "combined_overhead_ms": 170.96860001038294,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 116.00490000273567,
+      "calibration_ms": 129.2232999985572,
+      "utility_ms": 33.085599992773496,
+      "selection_ms": 0.4231000057188794,
+      "combined_overhead_ms": 162.73199999704957,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.91069999849424,
+      "calibration_ms": 129.27950000448618,
+      "utility_ms": 33.80609999294393,
+      "selection_ms": 0.43149999692104757,
+      "combined_overhead_ms": 163.51709999435116,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.92769999697339,
+      "calibration_ms": 129.64579999970738,
+      "utility_ms": 34.266000002389774,
+      "selection_ms": 0.5972999933874235,
+      "combined_overhead_ms": 164.50909999548458,
+      "peak_gpu_mib": 750.53515625
+    },
+    {
+      "forward_ms": 115.76000000059139,
+      "calibration_ms": 129.2568999924697,
+      "utility_ms": 34.420800002408214,
+      "selection_ms": 0.5910000036237761,
+      "combined_overhead_ms": 164.2686999985017,
+      "peak_gpu_mib": 750.53515625
+    }
+  ]
+}

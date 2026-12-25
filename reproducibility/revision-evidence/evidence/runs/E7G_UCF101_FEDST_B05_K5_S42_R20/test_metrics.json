@@ -1,0 +1,12 @@
+{
+  "method": "fedst",
+  "seed": 42,
+  "beta": 0.5,
+  "selected_round": 11,
+  "validation_top1": 92.83054003724395,
+  "test_samples": 3783,
+  "test_top1": 93.36505418979645,
+  "test_top5": 99.41845096484272,
+  "test_loss": 1.0023113321823132,
+  "checkpoint": "runs\\E7G_UCF101_FEDST_B05_K5_S42_R20\\best.pt"
+}

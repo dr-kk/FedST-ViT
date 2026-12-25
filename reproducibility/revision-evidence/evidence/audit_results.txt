@@ -1,0 +1,25 @@
+E3A PASS 25 client-rounds; mean selection ms 0.6009239974810043
+E3B PASS 25 client-rounds; mean selection ms 0.5473680005525239
+E3C PASS 25 client-rounds; mean selection ms 0.5838160001439974
+E6A PASS 25 client-rounds; mean selection ms 0.5597640003543347
+E6B PASS 25 client-rounds; mean selection ms 0.588464000611566
+E7G PASS 100 client-rounds; mean selection ms 0.49242699848036864
+E3A vs E3B identical 25 mean Jaccard 1.0
+E3A vs E3C identical 2 mean Jaccard 0.778974358974359
+FedAvg best mean 92.05462445685909 sample SD 1.0256183514499198
+FedAvg final mean 91.30974549968964 sample SD 1.6897154051913277
+FedST best mean 90.4096834264432 sample SD 2.1816339876834245
+FedST final mean 90.16139044072006 sample SD 1.9758900114707694
+E7G official test 93.36505418979645 selected round 11
+target 80 round 2 up MiB 584.9046325683594 total MiB 1650.2785873413086
+target 85 round 2 up MiB 584.9046325683594 total MiB 1650.2785873413086
+target 90 round 4 up MiB 1169.8092651367188 total MiB 3300.557174682617
+target 92 round 7 up MiB 2047.1662139892578 total MiB 5775.97505569458
+E7H official test 92.62490087232355 selected round 5
+target 80 round 2 up MiB 1065.3739547729492 total MiB 2130.7479095458984
+target 85 round 2 up MiB 1065.3739547729492 total MiB 2130.7479095458984
+target 90 round 3 up MiB 1598.0609321594238 total MiB 3196.1218643188477
+target 92 round 5 up MiB 2663.434886932373 total MiB 5326.869773864746
+cumulative_uplink_mb reduction (%) 45.098654801166674
+cumulative_total_mib reduction (%) 22.54932740058333
+AUDIT PASSED. Byte logs and aggregate metrics verified; no wire-traffic or per-video inference audit is implied.

@@ -1,0 +1,12 @@
+{
+  "n": 1530,
+  "both_correct": 927,
+  "both_incorrect": 423,
+  "fedavg_only_correct": 132,
+  "fedst_only_correct": 48,
+  "fedavg_top1": 69.2156862745098,
+  "fedst_top1": 63.72549019607843,
+  "difference_pp": -5.490196078431373,
+  "exact_two_sided_mcnemar_p": 2.930285151997837e-10,
+  "caveat": "Single partition and seed; not evidence of across-seed superiority."
+}

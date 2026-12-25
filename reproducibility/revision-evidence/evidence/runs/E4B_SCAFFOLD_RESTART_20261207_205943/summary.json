@@ -1,0 +1,11 @@
+{
+  "method": "SCAFFOLD",
+  "beta": 0.5,
+  "best_top1": 94.22718808193669,
+  "uplink_mb_per_round": 1065.3739547729492,
+  "cumulative_uplink_mb": 5326.869773864746,
+  "cumulative_downlink_mib": 5326.869773864746,
+  "cumulative_total_mib": 10653.739547729492,
+  "total_reduction_pct": -100.0,
+  "runtime_sec": 22117.36626291275
+}

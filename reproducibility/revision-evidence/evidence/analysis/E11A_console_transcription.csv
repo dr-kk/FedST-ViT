@@ -1,0 +1,6 @@
+round,val_top1_pct_rounded,val_top5_pct_rounded,mean_client_loss_rounded,uplink_mib_rounded,provenance
+1,39.29,68.16,1.5147,292.45,"User console transcript, not original CSV"
+2,64.71,91.43,1.2556,292.45,"User console transcript, not original CSV"
+3,68.25,94.13,1.1247,292.45,"User console transcript, not original CSV"
+4,70.86,96.55,1.0738,292.45,"User console transcript, not original CSV"
+5,72.25,96.83,1.0564,292.45,"User console transcript, not original CSV"
